@@ -8,6 +8,7 @@ Answers that shaped it: winter first, more seasons later. A really slow day cycl
 ## What exists
 - **Biomes:** village, pine forest, birch grove, frozen lake, mountain pass, winter market, crystal hollow (rare), bamboo valley.
 - **Landmarks:** clock tower showing world time, church, servers in the woods ("PROD, do not touch"), capybara hot spring, sleeping bear, phone box, giant snow globe, lighthouse, frozen waterfall, observatory, ferris wheel, giant tree, giant crystal, portal, pagoda, snow monkey onsen.
+- **Animals:** squirrel, bunnies, fox, snow fox, deer with doe and fawn, moose, wolf that howls at the moon, sliding otter, seal, raccoon with stolen goods, a dog that walks along for a while, sheep (he counts them, from zero, then yawns), capybara with an orange, mice with cheese, cat, goat, red panda, robin, crane, birds. Rust's crab, the seal of approval and others also talk.
 - **Clawd:** walk, run, skip, skate, slip, sit with cocoa, tea or a book, nap, inn, zen (traced from the official emoji), laptop, campfire with a marshmallow that toasts, snowman, puts a star on a tree, hat swap, hat chase (short, long, or lost and found later in one of seven ways), sneeze, yawn, shiver, sulk.
 - **Rare:** sleigh, UFO, fireworks, meteors, auroras in nine colours, nine real constellations, sky lanterns, yeti, penguin parade, segfault, bitcoin sign, Clawdia.
 - **Settings:** study mode, real clock, world name, time of day, day length, snowfall, wind, surprises, music, snow sounds, bitcoin sign, bar visibility, hat swap, full screen. Keys: P pause, S study, H hide the bar.
@@ -34,6 +35,31 @@ Answers that shaped it: winter first, more seasons later. A really slow day cycl
 | Paper lanterns turned to grey glass by day | the paper material (alpha 252) |
 | Footsteps like a robot | real recordings instead of synthetic noise |
 | Real footsteps out of time | one short crunch, triggered by the drawn foot landing |
+
+### Second round (23 December 2026): the owner asked for a big test with several agents
+| Bug | Fix |
+|---|---|
+| Deer behind the trees, barely seen on a phone | every animal stands in front of the trees now, deer graze, look up, jump off and look back |
+| Half of all foxes ran away from the screen before anyone saw them | the ones overtaking him start on the left |
+| Only 3 of the 6 parade penguins existed, "wait for meee!" was never said | they were removed for starting too far left |
+| The train drove backwards, and was hidden almost everywhere | engine first, and only at the lake and in the birch grove |
+| White bunnies invisible on snow | brown coat, and a shadow under every animal |
+| Houses and trees vanished at the edge when he was about to rest | `spot()` picks a place that is still out of view |
+| UFO beam tinted Clawd on phones, its snowman popped up from nowhere | the snowman walks in with the scenery, the beam keeps its distance |
+| Study mode could freeze the world for up to 110 seconds, and a snowball could still stop him | `Clw.settle` ends every act |
+| He walked through a bunny when the meeting was called off | it hops away by itself |
+| An inn door standing in the street without an inn | the hat button waits while he has an appointment |
+| Empty gap in the settings after a message | messages borrow the stats line |
+| Phones: the first tap didn't start the music | a touch only counts at `click`, not at `pointerdown` |
+| Phones: scrolling over a slider changed it | put back on `pointercancel` |
+| Holding P paused and unpaused | key repeats are ignored |
+| The bar covered his feet on phones held sideways | the ground sits higher when the window is flat |
+| Failed bitcoin lookups were paid for again and again, and dates in the answer became prices ("$232k") | one lookup a day on a click, asked for as JSON, checked against the last price |
+| Two songs downloaded at the first click, 20 fast skips cost 42 MB, one wifi hiccup meant silence for good | one download at a time, cancelled when skipped, calm retries |
+| Opening a `#world` link in an open tab did nothing | the listener was inside a comment |
+| Sun appearing and disappearing in one frame, dark stars at sunset | the sun fades and sets behind the trees, stars start from the sky's own colour |
+| Music stayed muffled when the tab was hidden during a nap | un-muffled on `visibilitychange` |
+| Bedtime wrong on nights when the clocks change | nights are built from the calendar |
 
 ## Decisions worth keeping
 - The software renderer exists for the look: one pixel grid for everything, lamps that really light snow and trees, dithered falloff. About 4 ms a frame at 1080p, capped at 30 fps to save battery.

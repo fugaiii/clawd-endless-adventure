@@ -5,7 +5,7 @@ Winter is finished. **Next up: spring** (see "What's next"). Read `docs/history.
 
 - **Live:** https://fugaiii.github.io/clawd-endless-adventure/ (GitHub Pages, deploys from `main`, about a minute after a push)
 - **Repo:** fugaiii/clawd-endless-adventure. The owner asked for pushes straight to `main`.
-- **Second copy:** a claude.ai artifact titled "Clawd's snowy road", owned by the same person. Find it by title in their artifact list. Both copies get every update (see "Shipping").
+- **Second copy:** a public claude.ai artifact titled "Clawd's endless adventure", owned by the same person. Find it by title in their artifact list. Both copies get every update (see "Shipping").
 
 ## The idea
 - Watched, not played. It has to be something you can study next to for hours: calm, slow, never annoying.
@@ -23,9 +23,13 @@ Winter is finished. **Next up: spring** (see "What's next"). Read `docs/history.
 7. **Naps fit the place:** logs in woods, benches near people, an inn in town where we wait outside. A blanket only sometimes.
 8. **Nothing stands in his lane.** He walks at `by` 9, `z` 5. Things he passes need a smaller `by` and `z`, or he walks through them.
 9. **The bar looks like Claude Code's status line** and must never change size while you watch.
-10. **Study mode is absolute:** no stopping, no signs, no talking.
+10. **Study mode is absolute:** no stopping, no signs, no talking. Switched on in the middle of anything, he walks again within about 4 seconds (`Clw.settle`).
 11. **Sound must match the picture.** Footsteps play when a drawn foot lands (`Clw.draw`), short and soft, no delay. Synthetic steps sounded like a robot.
 12. PC is the main screen, but they often watch on an Android phone. Check both.
+13. **Poking:** pokes 1 to 5 never stop him, only his face and words change. The 6th stops him, the 7th sends him off. He forgets: 20 quiet seconds, then one poke every 15 (`Clw.cool`, real time).
+14. **Animals must be seen.** They stand or run in front of the trees (`animal()` puts them at `z` 2.7), never behind. They wear colours that show up on snow and have a shadow.
+15. **No empty gaps in the settings.** Messages (`UI.note`) borrow the stats line and give it back.
+16. **The live bitcoin price costs the viewer's own Claude usage** inside claude.ai: only on a click, once a day at most, never retried by itself. On GitHub Pages it is a free public API.
 
 ## How it works
 Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sharing globals, loaded in this order:
@@ -49,6 +53,7 @@ Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sha
 Good to know:
 - Pixel alpha is a material: 255 lit, 254 always glows, 253 window, 252 paper lantern.
 - Actor layers: `sky` is behind the clouds, `air` in front of them, `far` behind the trees, none = on the road.
+- `spot(x, w)` finds a place off screen where clearing scenery (`clearSpot`) won't make something vanish that's already in view. `free()` = he's walking, has no appointment and it isn't study mode: ask it before he speaks or stops for a visitor.
 - Use `later(seconds, fn)`, never `setTimeout`, in events. It respects pausing and world changes.
 - `Clouds.force = 'cumulus'`, `road.play('sleigh')`, `road.hour(7)`, `road.step(60)` in the browser console help while testing.
 - Special world names: anything containing `bamboo` starts in the bamboo valley, `clawdia` brings Clawdia.
@@ -56,12 +61,15 @@ Good to know:
 - Settings live in localStorage under `clawd-road`. Old values must still load.
 
 **To add a biome:** sprites in `scenery.js`, a `case` in `World.make`, an entry in `BIOMES`, `MARKS` and `NEXT`, a seat in `SEAT` (`events.js`), optional critters, dialogue (`b: 'name'`) and events.
+**To add an animal:** ASCII art in `ART` and colours in `COATS` (`critters.js`), `HEIGHT`, an `EV` entry, a weight in `Dir.step` and a `GAP` (`events.js`), then `node dev/animals.js name`.
 
 ## Testing (do this before shipping, the owner asked for thorough testing)
 Needs Playwright with Chromium. Serve the folder first: `python3 -m http.server 8791`
 
 - `node dev/fuzz.js 1` (several seeds in parallel), `node dev/soak.js '["name", 3, {}, null]'`, also with `{"study":1}` (must report 0 stops and 0 bubbles) and `{"real":1}`
-- `node dev/bar.js` for the bar, `node dev/steps.js` for footstep sync
+- `node dev/bar.js` for the bar, `node dev/steps.js` for footstep sync, `node dev/ui.js` for the settings on a phone and a PC
+- `node dev/poke.js` for poking, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory
+- All of them take another port: `PORT=8792 node dev/fuzz.js 1`. Each needs about a minute or less, so run a few side by side
 - `node dev/shots.js ... out.png`, then LOOK at the picture. Most visual bugs were only found that way.
 
 Claude can't hear audio: measure what can be measured and say so.

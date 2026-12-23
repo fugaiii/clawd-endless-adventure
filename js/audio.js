@@ -2,25 +2,33 @@
 /* audio: real lo-fi (HoliznaCC0, public domain) + small synthesised snow sounds. Nothing starts before a click. */
 const TRACKS = [['First Snow', 'first-snow'], ['Snow Drift', 'snow-drift'], ['Glad To Be Stuck Inside', 'glad-to-be-stuck-inside'], ['2 Hour Delay', '2-hour-delay'], ['Morning Coffee', 'morning-coffee'], ['Creature Comforts', 'creature-comforts'], ['Clouds', 'clouds'], ['Foggy Headed', 'foggy-headed'], ['Vintage', 'vintage'], ['Everything You Ever Dreamed', 'everything-you-ever-dreamed'], ['A Little Shade', 'a-little-shade'], ['Blue Skies', 'blue-skies'], ['Letting Go Of The Past', 'letting-go-of-the-past'], ['Waves', 'waves'], ['Keeping Cool', 'keeping-cool'], ['Windows Down', 'windows-down'], ['Laundry On The Wire', 'laundry-on-the-wire'], ['Come Again', 'come-again'], ['Something In the Air', 'something-in-the-air'], ['So Broke', 'so-broke'], ['Pretty Little Lies', 'pretty-little-lies'], ['Ghosts', 'ghosts'], ['Whatever', 'whatever'], ['Ramen', 'ramen'], ['Poor, But Happy', 'poor-but-happy'], ['Puppy Love', 'puppy-love'], ['New Shoes', 'new-shoes'], ['Happy, but a little off', 'happy-but-a-little-off']];
 const Snd = {
-  ctx: null, music: 6, sfx: 6, order: [], at: -1, el: null, muff: false, blobs: new Map(), title: '',
+  ctx: null, music: 6, sfx: 6, order: [], at: -1, el: null, eg: null, en: null, ab: null, loading: false, held: false, muff: false, title: '', fails: 0,
   setOrder(seed) { const r = new Rng(seed ^ 0x77), rest = r.shuffle(TRACKS.slice(1)); this.order = r.ok(.5) ? [TRACKS[0], ...rest] : [rest[0], TRACKS[0], ...rest.slice(1)]; },
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = this.ctx = new AC();
     this.mg = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 18000; this.mg.connect(this.lp).connect(c.destination); this.sg = c.createGain(); this.sg.connect(c.destination);
     const n = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const w = c.createBufferSource(); w.buffer = n; w.loop = true; this.wf = c.createBiquadFilter(); this.wf.type = 'bandpass'; this.wf.frequency.value = 320; this.wf.Q.value = .8; this.wg = c.createGain(); this.wg.gain.value = 0; w.connect(this.wf).connect(this.wg).connect(this.sg); w.start();
     fetch('sfx/steps.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => c.decodeAudioData(b)).then(b => { this.steps = b; }).catch(() => { });
-    this.levels(); if (this.music) this.next();
+    this.levels();
   },
-  levels() { if (!this.ctx) return; const t = this.ctx.currentTime; this.mg.gain.setTargetAtTime((this.music / 10) ** 1.6 * .9, t, .15); this.sg.gain.setTargetAtTime((this.sfx / 10) ** 1.6 * 1.1, t, .1); if (this.el) { if (!this.music) this.el.pause(); else if (this.el.paused) this.el.play().catch(() => { }); } else if (this.music) this.next(); },
+  levels() {
+    if (!this.ctx) return; const t = this.ctx.currentTime; this.mg.gain.setTargetAtTime((this.music / 10) ** 1.6 * .9, t, .15); this.sg.gain.setTargetAtTime((this.sfx / 10) ** 1.6 * 1.1, t, .1);
+    if (this.el) { if (!this.eg) this.el.volume = (this.music / 10) ** 1.6 * .9; if (!this.music) this.el.pause(); else if (this.el.paused && !UI.paused) this.el.play().catch(() => { }); } else if (this.music && !this.loading) this.next(this.held ? 0 : 1);
+  },
+  // songs are fetched whole and played from memory. one at a time: skipping again cancels the last download, and every finished song is thrown away
   async next(dir = 1) {
     if (!this.ctx || !this.order.length) return; const job = this.job = (this.job || 0) + 1; this.at = mod(this.at + dir, this.order.length); const [title, file] = this.order[this.at]; this.title = title; UI.track();
-    let src = 'music/' + file + '.mp3', viaBlob = false; try { const r = await fetch(src); if (!r.ok) throw 0; src = URL.createObjectURL(await r.blob()); viaBlob = true; } catch (e) { } if (job !== this.job) return;
-    if (this.el) { const o = this.el, g = this.eg; g && g.gain.setTargetAtTime(0, this.ctx.currentTime, .5); setTimeout(() => { o.pause(); if (o.src.startsWith('blob:')) URL.revokeObjectURL(o.src); }, 2000); }
-    const el = this.el = new Audio(); el.src = src; if (viaBlob) { const g = this.eg = this.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, this.ctx.currentTime, .8); this.ctx.createMediaElementSource(el).connect(g).connect(this.mg); } else { this.eg = null; el.volume = (this.music / 10) ** 1.6 * .9; }
-    el.onended = () => { if (el === this.el) this.next(); }; el.onerror = () => { if (el === this.el && (this.fails = (this.fails || 0) + 1) < 4) this.next(); }; if (this.music) el.play().catch(() => { });
+    clearTimeout(this.again); if (this.ab) this.ab.abort(); this.ab = null; this.loading = false; this.held = !this.music; if (this.held) { this.drop(); return; }   // music is off: remember the song, download nothing
+    const ab = this.ab = new AbortController(); this.loading = true; await new Promise(r => setTimeout(r, 250)); if (job !== this.job) return; const slow = setTimeout(() => ab.abort(), 90000);
+    let src = 'music/' + file + '.mp3', viaBlob = false; try { const r = await fetch(src, { signal: ab.signal }); if (!r.ok) throw 0; const b = await r.blob(); if (job === this.job) { src = URL.createObjectURL(b); viaBlob = true; } } catch (e) { } clearTimeout(slow); if (job !== this.job) return; this.loading = false; this.drop();
+    const el = this.el = new Audio(); el.src = src; if (viaBlob) { const g = this.eg = this.ctx.createGain(), n = this.en = this.ctx.createMediaElementSource(el); g.gain.value = 0; g.gain.setTargetAtTime(1, this.ctx.currentTime, .8); n.connect(g).connect(this.mg); } else el.volume = (this.music / 10) ** 1.6 * .9;
+    el.onplaying = () => { this.fails = 0; }; el.onended = () => { if (el === this.el) this.next(); };
+    el.onerror = () => { if (el !== this.el) return; const s = [2, 10, 30, 120][Math.min(3, this.fails)]; this.fails++; this.again = setTimeout(() => { if (el === this.el) this.next(); }, s * 1000); };   // the wifi hiccuped: keep trying, but calmly
+    if (this.music && !UI.paused) el.play().catch(() => { });
   },
+  drop() { const o = this.el, g = this.eg, n = this.en; this.el = this.eg = this.en = null; if (!o) return; o.onended = o.onerror = null; if (g) g.gain.setTargetAtTime(0, this.ctx.currentTime, .5); setTimeout(() => { o.pause(); if (n) n.disconnect(); if (g) g.disconnect(); if (o.src.startsWith('blob:')) URL.revokeObjectURL(o.src); o.removeAttribute('src'); o.load(); }, 2000); },
   hold(on) { if (!this.ctx) return; if (on) { this.ctx.suspend(); if (this.el) this.el.pause(); } else { this.ctx.resume(); if (this.el && this.music) this.el.play().catch(() => { }); } },
   door() { this.hiss(380, 2, .3, .07, { to: 700, a: .08 }); this.tone(170, .22, .04, { to: 240, type: 'triangle' }); },
   muffle(on) { if (!this.ctx || on === this.muff) return; this.muff = on; this.lp.frequency.setTargetAtTime(on ? 1100 : 18000, this.ctx.currentTime, on ? 1.4 : .5); },

@@ -2,23 +2,23 @@
 /* critters and people. All face RIGHT unless flipped. */
 const ART = {
   bunny: [`
-    .....W.W..
-    .....WrWr.
-    .....WrWr.
-    .....WWWW.
-    ..WWWWWKWZ
-    .WWWWWWWW.
-    WWWWWWWWw.
-    wWWWWWww..
-    .WWw.WW...`, `
-    ....W.W...
-    ....WrWr..
-    .....WWWW.
-    .WWWWWWKWZ
-    WWWWWWWWW.
-    wWWWWWWw..
-    .WWWww....
-    WW...WW...`],
+    .....1.1..
+    .....1r1r.
+    .....1r1r.
+    .....1111.
+    ..11111K1Z
+    .11111111.
+    111111112.
+    21111122..
+    .112.11...`, `
+    ....1.1...
+    ....1r1r..
+    .....1111.
+    .111111K1Z
+    111111111.
+    21111112..
+    .11122....
+    11...11...`],
   squirrel: [`
     .QQ.......
     QqqQ......
@@ -266,6 +266,317 @@ const ART = {
     ..WWWWWw..wWWWWW..
     ..WWWWWw..wWWWWW..
     .aaaaaaw..waaaaaa.`],
+  // ---- poses: what they do when they aren't walking
+  deerGraze: [`
+    ......................
+    ......................
+    ......................
+    ......................
+    ......................
+    ......................
+    ..NNNNNNNNNNNNNN...n..
+    .WNNNqNNNqNNNNNNNn.nn.
+    .WNNNNNqNNNqNNNNNNnn.n
+    ..NNNNNNNNNNNN.NNNNnn.
+    ..NN.N......NN.N.NNNN.
+    ..N..N......N..N..NKN.
+    ..N..N......N..N..NNNN
+    ..n..n......n..n....Nk`],
+  doe: [`
+    ....................
+    ....................
+    ....................
+    ..............N..N..
+    ...............NNNN.
+    ...............NNKN.
+    ...............NNNNk
+    ..NNNNNNNNNNNNNNN...
+    .WNNNqNNNqNNNNNT....
+    .WNNNNNqNNNqNNT.....
+    ..NNNNNNNNNNNN......
+    ..NN.N......NN.N....
+    ..N..N......N..N....
+    ..n..n......n..n....`, `
+    ....................
+    ....................
+    ....................
+    ..............N..N..
+    ...............NNNN.
+    ...............NNKN.
+    ...............NNNNk
+    ..NNNNNNNNNNNNNNN...
+    .WNNNqNNNqNNNNNT....
+    .WNNNNNqNNNqNNT.....
+    ..NNNNNNNNNNNN......
+    ..N.NN......N.NN....
+    .N....N....N....N...
+    .n....n....n....n...`],
+  doeGraze: [`
+    ....................
+    ....................
+    ....................
+    ....................
+    ....................
+    ....................
+    ....................
+    ..NNNNNNNNNNNNNN....
+    .WNNNqNNNqNNNNNNN...
+    .WNNNNNqNNNqNNNNN...
+    ..NNNNNNNNNNNN.NNNN.
+    ..NN.N......NN.NNN..
+    ..N..N......N..NNKN.
+    ..n..n......n..n.NNk`],
+  fawn: [`
+    ........N..N.
+    ........NNNN.
+    ........NNKN.
+    ........NNNNk
+    .WNNNNNNNN...
+    .WNWNNWNNT...
+    ..NNNWNNN....
+    ..N.N..N.N...
+    ..N.N..N.N...
+    ..n.n..n.n...`, `
+    ........N..N.
+    ........NNNN.
+    ........NNKN.
+    ........NNNNk
+    .WNNNNNNNN...
+    .WNWNNWNNT...
+    ..NNNWNNN....
+    ..NN...NN....
+    .N..N.N..N...
+    .n..n.n..n...`],
+  moose: [`
+    ..................TT..T..TT..
+    .................TT.TTTTTT.TT
+    .................TTTTTTTTTTTT
+    ..................qTTTTTTTTq.
+    ....................qqTTqq...
+    .........22..........1111....
+    .....222222222.....11111111..
+    ..11111111111122..1111111K11.
+    .1111111111111122111111111111
+    .11111111111111111111.1111333
+    .1111111111111111111...113333
+    .111111111111111111.....1133.
+    ..1111111111111111..11.......
+    ..111.1111.111111...1........
+    ..33...33...33.33............
+    ..33...33...33.33............
+    ..33...33...33.33............
+    ..33...33...33.33............
+    ..kk...kk...kk.kk............`, `
+    ..................TT..T..TT..
+    .................TT.TTTTTT.TT
+    .................TTTTTTTTTTTT
+    ..................qTTTTTTTTq.
+    ....................qqTTqq...
+    .........22..........1111....
+    .....222222222.....11111111..
+    ..11111111111122..1111111K11.
+    .1111111111111122111111111111
+    .11111111111111111111.1111333
+    .1111111111111111111...113333
+    .111111111111111111.....1133.
+    ..1111111111111111..11.......
+    ..111.1111.111111...1........
+    ..33...33..33...33...........
+    .33.....3333.....33..........
+    .33.....3333.....33..........
+    .33....33..33....33..........
+    .kk....kk..kk....kk..........`],
+  wolf: [`
+    ..........1..1..
+    ..........11.11.
+    ..........11111.
+    .........111K11.
+    .........1111133
+    .........1113333
+    ........11133...
+    .......111133...
+    ......1111133...
+    .....111111331..
+    ....1111111.11..
+    22..1111111.11..
+    .22211111111.11.
+    ..222.1111..133.`],
+  wolfHowl: [`
+    ...........1k...
+    ...........133..
+    ...........133..
+    ..........1K33..
+    .......1.1111...
+    .......111113...
+    .........1133...
+    .......111133...
+    ......1111133...
+    .....111111331..
+    ....1111111.11..
+    22..1111111.11..
+    .22211111111.11.
+    ..222.1111..133.`],
+  otter: [`
+    ............QQQ..
+    ....QQQQQQQQQQKQk
+    ..QQQQQQQQQQQTTT.
+    QQQ.QQQQQQQQTT...
+    ....QQ.QQ.QQ.QQ..`, `
+    .............QQQ.
+    .....QQQQ.QQQQQKQk
+    ...QQQQQQQQQQTTT..
+    .QQQQQ..QQQQTT....
+    QQ..Q...QQ........`],
+  otterSlide: [`
+    ..............QQQ.
+    .....QQQQQQQQQQQKk
+    QQQQQQQQQQQQQQTTT.
+    ....TTTTTTTTTTT...`],
+  seal: [`
+    ............LLLL..
+    ...........LLLLLL.
+    ...........LKLLKL.
+    ...........LWkkWL.
+    G.........LLWWWWL.
+    GG..LLLLLLLLLLLL..
+    .GLLLLgLLLLLLLLL..
+    .LLLLLLLLgLLLLWW..
+    ..GLLgLLLLLLWWW...
+    ...GGGGGGG.GGG....`],
+  sealClap: [`
+    ............LLLL..
+    ...........LLLLLL.
+    ...........LGLLGL.
+    ...........LWkkWL.
+    G.........LLWWWWL.
+    GG..LLLLLLLLLLLL..
+    .GLLLLgLLLLLLLLLGG
+    .LLLLLLLLgLLLLLGG.
+    ..GLLgLLLLLLWW....
+    ...GGGGGGGGGG.....`],
+  raccoon: [`
+    ............g...g..
+    .kk.........gg.gg..
+    kGGk........ggggg..
+    kkGGk.ggggggWkkWkk.
+    .kkGGgggggggkKkkKk.
+    ..kkgggggggggWWWWk.
+    ....gggggggggg.....
+    ....gggGGGggg......
+    ....kk.kk.kk.kk....`, `
+    ............g...g..
+    ............gg.gg..
+    .kkk........ggggg..
+    kGGGk.ggggggWkkWkk.
+    kkkGGgggggggkKkkKk.
+    ..kkgggggggggWWWWk.
+    ....gggggggggg.....
+    ....gggGGGggg......
+    ...kk...kkk...kk...`],
+  dog: [`
+    ...........1...1.
+    ...........11.11.
+    11.........11111.
+    .11.......1K11K1.
+    ..111111111WWkWW.
+    ..11111111RRRRR..
+    ..1111111WWRWW...
+    ..W111111WWWW....
+    ..WW.WW..WW.WW...`, `
+    ...........1...1.
+    .1.........11.11.
+    .11........11111.
+    ..1.......1K11K1.
+    ..111111111WWkWW.
+    ..11111111RRRRR..
+    ..1111111WWRWW...
+    ..W111111WWWW....
+    .WW...WWWW...WW..`],
+  dogSit: [`
+    .......1...1.
+    .......11.11.
+    .......11111.
+    ......1K11K1.
+    ......1WWkWW.
+    .....1RRRRR..
+    ....1111WRW..
+    ...11111WWW..
+    1.111111WWW..
+    11WWWWW.WWWW.`],
+  sheep: [`
+    ...1111111.....
+    .11111111111...
+    11112111121kkk.
+    1121111211kkkkk
+    111111111kkWkkk
+    121112111.kkkkk
+    11111111211kkk.
+    .2112111121....
+    ..kk.kk.kk.kk..
+    ..kk.kk.kk.kk..`, `
+    ...1111111.....
+    .11111111111...
+    11112111121kkk.
+    1121111211kkkkk
+    111111111kkWkkk
+    121112111.kkkkk
+    11111111211kkk.
+    .2112111121....
+    .kk...kkk...kk.
+    .kk...kkk...kk.`],
+  capywalk: [`
+    ...........FF....
+    ..........FFFF...
+    ...........FF....
+    ..........N.N....
+    ...NNNNNNNNNNNN..
+    .NNNNNNNNNNKNNNN.
+    NNNNNNNNNNNNNNNnn
+    NNNNNNNNNNNNNNNnn
+    nNNNNNNNNNNNNNNN.
+    .nNNNNNNNNNNN....
+    ..nn.nn...nn.nn..`, `
+    ...........FF....
+    ..........FFFF...
+    ...........FF....
+    ..........N.N....
+    ...NNNNNNNNNNNN..
+    .NNNNNNNNNNKNNNN.
+    NNNNNNNNNNNNNNNnn
+    NNNNNNNNNNNNNNNnn
+    nNNNNNNNNNNNNNNN.
+    .nNNNNNNNNNNN....
+    .nn...nn.nn...nn.`],
+  mouse: [`
+    .....rr..
+    .1111rr1.
+    11111111K
+    1111111.r
+    .r..r.r..`, `
+    .....rr..
+    .1111rr1.
+    11111111K
+    1111111.r
+    ..r.r..r.`],
+  crab: [`
+    .11..........11.
+    11.1..W..W..1.11
+    111...K..K...111
+    .11.11111111.11.
+    ..111111111111..
+    .11111111111111.
+    .11222222222211.
+    ..222222222222..
+    .1..1.1..1.1..1.`, `
+    11...........11.
+    1.11..W..W...1.1
+    1111..K..K..1111
+    .11.11111111.11.
+    ..111111111111..
+    .11111111111111.
+    .11222222222211.
+    ..222222222222..
+    ..1.1..11..1.1..`],
 };
 const BEAR = `
   ................nnnnnnnnnn..............
@@ -284,8 +595,14 @@ const BEAR = `
   .qqqNNNNNNNNNNNNNnNNNNNNNNNNNNnnNNNNNn..
   ..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn..`;
 const CR = {};
-const FOX = { 1: '#c8502a' };
-for (const k in ART) CR[k] = ART[k].map(a => sprOf(a, { map: k === 'fox' ? FOX : k === 'panda' ? { 1: '#c0502c', 2: '#7a2e20' } : k === 'monkey' ? { f: '#b9ab98', e: '#8f8272', P: '#dc8272' } : k === 'yeti' ? { a: '#8fb0d8' } : {} }));
+// digits are colours that belong to one animal
+const COATS = {
+  bunny: { 1: '#cbb193', 2: '#a3866a' }, goat: { W: '#efe3d0', w: '#cdbda5' },
+  fox: { 1: '#c8502a' }, panda: { 1: '#c0502c', 2: '#7a2e20' }, monkey: { f: '#b9ab98', e: '#8f8272', P: '#dc8272' }, yeti: { a: '#8fb0d8' }, moose: { 1: '#5e4032', 2: '#76533f', 3: '#9a7c62' }, wolf: { 1: '#7b8399', 2: '#5d6478', 3: '#dfe3ee' },
+  dog: { 1: '#d99a52' }, sheep: { 1: '#f1e6d2', 2: '#d2c1a4' }, mouse: { 1: '#a39cab' }, crab: { 1: '#e2492f', 2: '#a92e2a' },
+};
+for (const k in ART) { const m = COATS[Object.keys(COATS).find(q => k.startsWith(q))]; CR[k] = ART[k].map(a => sprOf(a, { map: m || {} })); }
+CR.snowfox = ART.fox.map(a => sprOf(a, { map: { 1: '#e6ecf7', W: '#ffffff', k: '#8f9bb8' } })); CR.blacksheep = ART.sheep.map(a => sprOf(a, { map: { 1: '#4a4450', 2: '#363240' } }));
 
 // bundled-up townsfolk, about 24 tall. opts can pin a look for the regulars
 function villager(r, o = {}) {

@@ -4,13 +4,13 @@ const canvas = document.getElementById('road'), ctx2d = canvas.getContext('2d', 
 let SC = 4;
 function resize() {
   const d = window.devicePixelRatio || 1, cw = Math.max(80, rnd(innerWidth * d)), ch = Math.max(80, rnd(innerHeight * d)), port = ch > cw;
-  SC = Math.max(1, fl(Math.min(cw / (port ? 150 : 225), ch / 140))); const W = Math.ceil(cw / SC), H = Math.ceil(ch / SC), GY = H - fl(clamp(H * .24, 36, port ? 74 : 44));
-  canvas.width = W; canvas.height = H; canvas.style.width = W * SC / d + 'px'; canvas.style.height = H * SC / d + 'px'; F.size(W, H, GY); Sky.key = '';
-  const old = Clw.x; Clw.base = Clw.home = rnd(W * (port ? .4 : .36)); if (Clw.act !== 'storm' && Clw.act !== 'gone' && Clw.act !== 'back') { W0.cam += old - Clw.home; Clw.x = Clw.home; } Scene.fl = [];
+  SC = Math.max(Math.ceil(cw / 800), fl(Math.min(cw / (port ? 150 : 225), ch / 140))); const W = Math.ceil(cw / SC), H = Math.ceil(ch / SC), bar = Math.ceil((innerWidth <= 900 ? 76 : 70) * d / SC) + 12, GY = H - fl(clamp(H * .24, Math.max(36, bar), Math.max(bar, port ? 74 : 44)));   // his feet always stay above the bar
+  resize.w = innerWidth; resize.h = innerHeight; canvas.width = W; canvas.height = H; canvas.style.width = W * SC / d + 'px'; canvas.style.height = H * SC / d + 'px'; F.size(W, H, GY); Sky.key = '';
+  const old = Clw.x; Clw.base = Clw.home = rnd(W * (port ? .4 : .36)); if (Clw.act !== 'storm' && Clw.act !== 'gone' && Clw.act !== 'back') { W0.cam += old - Clw.home; Clw.x = Clw.home; } Scene.fl = []; if (UI.paused) { Scene.draw(); particles(); ctx2d.putImageData(F.img, 0, 0); }   // (a resized canvas is empty, and nothing else draws while paused)
 }
 function loadWorld(name, keep) {
   const w = W0.world = new World(name); W0.st = w.st; W0.cam = keep ? keep.cam : 0; W0.hour = keep ? keep.hour : w.st.hour; W0.extras = []; W0.actors = []; W0.prints = []; W0.fx = []; W0.auroraT = 0; W0.aurora = 0; W0.aurC = null; W0.timers = []; Sky.con = null; Clouds.snap = 1; Clouds.clear = 0; Sky.key = ''; UI.turn && UI.newTurn();
-  Bubbles.list = []; Object.assign(Clw, { hidden: 0, appt: null, lost: null, mode: null, annoy: 0, snow: 0, x: Clw.base, hat: keep ? keep.hat : w.st.hat }); Clw.start('walk'); Dir.reset(w); Snd.setOrder(w.seed); if (Clock.shouldSleep()) EV.bed(1);
+  Bubbles.list = []; Object.assign(Clw, { hidden: 0, appt: null, lost: null, mode: null, annoy: 0, react: null, snow: 0, x: Clw.base, hat: keep ? keep.hat : w.st.hat }); Clw.start('walk'); Dir.reset(w, W0.cam); Snd.setOrder(w.seed); if (Clock.shouldSleep()) EV.bed(1);
   const f = document.getElementById('world'); if (f) f.value = name; document.getElementById('fade').animate([{ opacity: 1 }, { opacity: 0 }], { duration: keep ? 0 : 900, easing: 'steps(9)' });
 }
 function weather(dt) {
@@ -32,10 +32,10 @@ function pan(dt) {
 }
 let last = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (UI.paused) { last = now; return; } if (now - last < 1000 / 30 - 5) return; const real = Math.min(36000, (now - last) / 1000 || .033); last = now; tick(real); }
+  requestAnimationFrame(frame); if (UI.paused) { Clw.cool((now - last) / 1000); last = now; return; } if (now - last < 1000 / 30 - 5) return; const real = Math.min(36000, (now - last) / 1000 || .033); last = now; tick(real); }
 function tick(real) {
   const dt = Math.min(.1, real);
-  W0.t += dt; W0.dt = dt; clock(real); if (W0.timers.length) { const due = W0.timers.filter(q => q[0] <= W0.t); if (due.length) { W0.timers = W0.timers.filter(q => q[0] > W0.t); for (const q of due) q[1](); } } weather(dt); W0.P = paletteAt(W0.hour, W0.st, W0.over); Dir.luck = LUCKS[Cfg.luck][1]; Dir.step(dt); Clw.step(dt);
+  W0.t += dt; W0.dt = dt; clock(real); if (W0.timers.length) { const due = W0.timers.filter(q => q[0] <= W0.t); if (due.length) { W0.timers = W0.timers.filter(q => q[0] > W0.t); for (const q of due) q[1](); } } weather(dt); W0.P = paletteAt(W0.hour, W0.st, W0.over); Dir.luck = LUCKS[Cfg.luck][1]; Dir.step(dt); Clw.cool(real); Clw.step(dt);
   pan(dt); const before = fl(W0.cam); W0.cam += W0.speed * dt; const moved = (fl(W0.cam) - before) / dt;
   for (const a of W0.actors) a.step && a.step(dt); W0.actors = W0.actors.filter(a => !a.dead && (a.layer || a.keep || a.x - W0.cam > -90)); W0.extras = W0.extras.filter(o => o.x - W0.cam > -110);
   for (const p of W0.fx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } W0.fx = W0.fx.filter(p => p.t < p.life);
@@ -49,10 +49,16 @@ canvas.addEventListener('pointerdown', e => {
   UI.idle = 0; if (UI.open) { UI.toggle(false); return; } const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * F.W, y = (e.clientY - r.top) / r.height * F.H, by = F.GY + 9 + Clw.yo;
   if (Math.abs(x - Clw.x) < 15 && y > by - 28 && y < by + 5) Clw.poke();
 });
-canvas.addEventListener('pointermove', e => { UI.idle = 0; const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * F.W, y = (e.clientY - r.top) / r.height * F.H; canvas.style.cursor = !Clw.hidden && Math.abs(x - Clw.x) < 15 && y > F.GY - 19 + Clw.yo && y < F.GY + 14 ? 'pointer' : 'default'; });
-for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (!UI.paused) Snd.unlock(); UI.idle = 0; });
-addEventListener('resize', () => { if (document.activeElement === document.getElementById('world') && innerWidth === resize.w) return; resize.w = innerWidth; resize(); });   // (a phone keyboard popping up is not a new screen) addEventListener('hashchange', () => { const n = cleanName(decodeURIComponent(location.hash.slice(1))); if (n && n !== W0.world.name) loadWorld(n); });
+addEventListener('pointermove', () => { UI.idle = 0; });
+canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * F.W, y = (e.clientY - r.top) / r.height * F.H; canvas.style.cursor = !Clw.hidden && Math.abs(x - Clw.x) < 15 && y > F.GY - 19 + Clw.yo && y < F.GY + 14 ? 'pointer' : 'default'; });
+for (const ev of ['pointerdown', 'click', 'keydown']) addEventListener(ev, () => { if (!UI.paused) Snd.unlock(); UI.idle = 0; });
+addEventListener('click', e => { if (Cfg.btc === 2 && Btc.paid && !Cfg.study && !UI.open && !$('panel').contains(e.target) && Btc.due()) Btc.live(); });   // a day-old live price is looked up on a click, never by itself in the middle of studying
+addEventListener('resize', () => { if (document.activeElement === document.getElementById('world') && innerWidth === resize.w && innerHeight < resize.h) return; resize(); });   // (a phone keyboard popping up is not a new screen)
+const hashName = () => { try { return cleanName(decodeURIComponent(location.hash.slice(1))); } catch (e) { return ''; } };
+addEventListener('hashchange', () => { const n = hashName(); if (n && n !== W0.world.name) loadWorld(n); });
+// a hidden tab draws no frames: don't leave the wind howling or the music muffled in there
+document.addEventListener('visibilitychange', () => { if (document.hidden && Snd.ctx) { Snd.wg.gain.setTargetAtTime(0, Snd.ctx.currentTime, .6); Snd.muffle(false); } });
 // console toys: road.play('sleigh'), road.hour(7), road.go(3000), road.events
 window.road = { step: s => { for (let i = 0; i < s * 30; i++) tick(1 / 30); }, play: k => EV[k] ? (Dir.run(k), k) : Object.keys(EV), get events() { return Object.keys(EV); }, hour: h => W0.hour = h, go: d => { W0.cam += d; }, world: n => loadWorld(cleanName(n)), state: W0, clawd: Clw };
-function boot(d) { resize(); Btc.load(); UI.init(); let h = ''; try { h = cleanName(decodeURIComponent(location.hash.slice(1))); } catch (e) { } loadWorld(d && d.name ? d.name : h || randomName(), d && d.name ? d : null); window.claude?.hot?.snapshot?.(() => ({ name: W0.world.name, cam: W0.cam, hour: W0.hour, hat: Clw.hat || (Clw.lost && Clw.lost.hat) || W0.st.hat })); requestAnimationFrame(t => { last = t - 34; frame(t); }); }
+function boot(d) { resize(); Btc.load(); UI.init(); loadWorld(d && d.name ? d.name : hashName() || randomName(), d && d.name ? d : null); window.claude?.hot?.snapshot?.(() => ({ name: W0.world.name, cam: W0.cam, hour: W0.hour, hat: Clw.hat || (Clw.lost && Clw.lost.hat) || W0.st.hat })); requestAnimationFrame(t => { last = t - 34; frame(t); }); }
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);

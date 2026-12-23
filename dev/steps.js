@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-  p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 300))); await p.goto('http://localhost:8791/index.html#cozy-fox-11'); await p.waitForTimeout(700); await p.mouse.click(1100, 60); await p.waitForTimeout(1000);
+  p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 300))); await p.goto('http://localhost:'+(process.env.PORT||8791)+'/index.html#cozy-fox-11'); await p.waitForTimeout(700); await p.mouse.click(1100, 60); await p.waitForTimeout(1000);
   for (const act of ['walk', 'run', 'skip', 'sit', 'storm']) console.log(act.padEnd(6), await p.evaluate(async act => {
     Dir.step = () => { }; const snd = [], land = []; let prev = null; const s0 = Snd.stepSound, d0 = Clw.draw; Clw.start('walk'); Clw.start(act, act === 'sit' ? { seat: 7, sx: Clw.wx + 14, up: 'jump', dur: 3 } : { dur: act === 'walk' ? 1e9 : 5 });
     Snd.stepSound = function (...a) { snd.push(performance.now()); return s0.apply(this, a); }; Clw.draw = function () { d0.call(this); const L = this.legs; if (L && prev && Clw.yo > -.6 && L.some((v, i) => !v && prev[i] > 0)) land.push(performance.now()); prev = L; };

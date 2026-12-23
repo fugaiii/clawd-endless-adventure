@@ -126,6 +126,8 @@ const Bubbles = {
     const used = [];
     for (const b of this.list) {
       const [hx, hy] = b.who.head(), tw = Math.max(...b.lines.map(textW)), w = tw + 9, h = b.lines.length * 9 + 5; let x = fl(clamp(hx - 7, 3, W - w - 3)), y = fl(hy - h - 5); if (y < 2) y = 2; if (b.shake) x += fl(b.t * 20) % 2; if (hx < -30 || hx > W + 30) continue;
+      if (b.who !== Clw && !Clw.hidden && x < Clw.x + 11 && x + w > Clw.x - 11 && y + h > Clw.hd[1] - 3) y = Math.max(2, fl(Clw.hd[1] - h - 5));   // small friends talk over his hat, not on it
+     
       const y0 = y; for (const u of used) if (x < u.x + u.w + 2 && x + w + 2 > u.x && y < u.y + u.h + 5 && y + h + 5 > u.y) y = u.y - h - 5; if (y < 2) y = y0; used.push({ x, y, w, h });
       const c = C(b.c), ink = C(b.ink), pop = b.t < .07 ? 2 : 0;
       for (let j = pop; j < h - pop; j++) for (let i = pop; i < w - pop; i++) { if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1)) continue; px(x + i, y + j, c); }

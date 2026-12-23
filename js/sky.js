@@ -44,8 +44,8 @@ const Sky = {
   buf: null, at: -99, key: '',
   body(P) { // where the moon and the sun are
     const { W, GY } = F, u = mod(P.h - 16.5, 24) / 15.5, v = (P.h - 7) / 9.6;
-    const arc = (q, hi) => ({ x: W * (.95 - .9 * q), y: GY * (.66 - hi * Math.sin(Math.PI * clamp(q))), q });
-    return { moon: u >= 0 && u <= 1 ? arc(u, .42) : null, sun: v >= -.05 && v <= 1.05 ? arc(v, .44) : null };
+    const arc = (q, lo, hi, k) => ({ x: W * (.95 - .9 * q), y: GY * lerp(lo, hi, Math.sin(Math.PI * clamp(q))), q, k }), low = Math.max(.7, 1 - 26 / GY);   // the sun goes down behind the trees, and fades at the very edge
+    return { moon: u >= 0 && u <= 1 ? arc(u, .66, .24, 1) : null, sun: v >= -.05 && v <= 1.05 ? arc(v, low, .22, smooth(-.05, .04, v) * (1 - smooth(.96, 1.05, v))) : null };
   },
   draw(P, st, t) {
     const { W, H, GY } = F, key = W + 'x' + H + ':' + P.h.toFixed(3) + ':' + P.over.toFixed(2);
@@ -53,10 +53,10 @@ const Sky = {
     F.col.set(this.buf); F.lid.fill(5);
     const sky = GY - 18;
     if (P.stars > .05) for (const s of st.stars) {
-      const x = fl(s.x * W), y = fl(s.y * sky); if (this.hot[y * W + x]) continue;
+      const x = fl(s.x * W), y = fl(s.y * sky), bg = this.buf[y * W + x]; if (this.hot[y * W + x]) continue;
       const tw = Math.sin(t * s.f + s.p), a = P.stars * (.55 + .45 * tw); if (a < s.d) continue;
-      const c = mixc(P.top, s.c, clamp(a * 1.25)); F.put(x, y, c, 5);
-      if (s.k === 1 && tw > .2) { const d = mixc(P.top, s.c, a * .55); F.put(x - 1, y, d, 5); F.put(x + 1, y, d, 5); F.put(x, y - 1, d, 5); F.put(x, y + 1, d, 5); }
+      const c = mixc(bg, s.c, clamp(a * 1.25)); F.put(x, y, c, 5);
+      if (s.k === 1 && tw > .2) { const d = mixc(bg, s.c, a * .55); F.put(x - 1, y, d, 5); F.put(x + 1, y, d, 5); F.put(x, y - 1, d, 5); F.put(x, y + 1, d, 5); }
     }
   },
   render(P, st) {
@@ -65,7 +65,7 @@ const Sky = {
     for (let y = 0; y < H; y++) { const q = clamp(y / (GY - 6)) ** 1.15 * N; for (let x = 0; x < W; x++) b[y * W + x] = P.lut[Math.min(N, fl(q + bay(x, y)))]; }
     const halo = (o, R, c, pow) => { const cc = rgbOf(c); for (let y = Math.max(0, fl(o.y - R)); y < Math.min(H, o.y + R); y++) for (let x = Math.max(0, fl(o.x - R)); x < Math.min(W, o.x + R); x++) { const d = Math.hypot(x - o.x, y - o.y) / R; if (d >= 1) continue; const a = fl((1 - d) ** 2 * pow * 7 + bay(x, y)) / 7; if (!a) continue; const p = b[y * W + x]; b[y * W + x] = pack(lerp(p & 255, cc[0], a), lerp(p >> 8 & 255, cc[1], a), lerp(p >> 16 & 255, cc[2], a)); } };
     const veil = 1 - P.over * .75;
-    if (B.sun) { const s = B.sun; halo(s, 62, mixc('#fff3c8', P.hor, .3), .75 * veil); for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) if (x * x + y * y < 60) set(s.x + x, s.y + y, mixc(P.mid, x + y > 6 ? '#ffe39a' : '#fff6d8', veil)); }
+    if (B.sun && B.sun.k > .02) { const s = B.sun, veil = (1 - P.over * .75) * s.k; halo(s, 62, mixc('#fff3c8', P.hor, .3), .75 * veil); for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) if (x * x + y * y < 60) { const X = fl(s.x + x), Y = fl(s.y + y), bg = X >= 0 && Y >= 0 && X < W && Y < H ? b[Y * W + X] : P.mid; set(X, Y, mixc(bg, x + y > 6 ? '#ffe39a' : '#fff6d8', veil)); } }
     if (B.moon && P.night > .02) {
       const m = B.moon, R = st.moonR, vis = clamp(P.night * 1.6) * veil, base = st.moonC; halo(m, R * 4.4, base, .5 * vis);
       for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
@@ -140,7 +140,7 @@ const Clouds = {
     for (let y = 0; y < bot; y++) { const fade = smooth(bot, bot * .55, y); for (let x = 0; x < W; x++) {
       const q = T.d[y * T.w + mod(x + off, T.w)] / 255, b = bay(x, y), v = q - th; if (v + (b - .5) * soft <= 0 || b > fade * (kind === 'cirrus' ? .86 : 1.02)) continue;
       const up = y > 1 ? T.d[(y - 2) * T.w + mod(x + off - 1, T.w)] / 255 : q, i = y * W + x; let c = kind === 'cirrus' ? lit : up < q - .012 ? hi : up > q + .03 ? sh : lit;
-      if (M) { const d = Math.hypot(x - M.x, y - M.y); if (d < 30 && b > d / 32) c = mixc(c, st_moon(), .28); } F.col[i] = B[i] = c; F.lid[i] = 5;
+      if (M) { const d = Math.hypot(x - M.x, y - M.y); if (d < 30 && b > d / 32) c = mixc(c, st_moon(), .28 * M.k); } F.col[i] = B[i] = c; F.lid[i] = 5;
     } }
   },
   draw(P) {

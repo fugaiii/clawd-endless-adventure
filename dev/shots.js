@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 (async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1024,height:576}});
 p.on('pageerror',e=>console.log('ERR',e.stack.slice(0,600)));
-await p.goto('http://localhost:8791/index.html'); await p.waitForTimeout(400);
+await p.goto('http://localhost:'+(process.env.PORT||8791)+'/index.html'); await p.waitForTimeout(400);
 const rows=JSON.parse(process.argv[2]);
 const url=await p.evaluate(async rows=>{ window.requestAnimationFrame=()=>0; const st=window.setTimeout; const T=[]; window.setTimeout=(f,ms)=>{T.push([W0.t+ms/1000,f]);}; const D0=Dir.step; Dir.step=()=>{ const n=T.filter(q=>q[0]<=W0.t); for(const q of n){T.splice(T.indexOf(q),1); q[1]&&q[1]();} };
  const W=F.W,H=F.H,Z=3; const o=document.createElement('canvas'); o.width=2*W*Z; o.height=Math.ceil(rows.length/2)*H*Z; const g=o.getContext('2d'); g.imageSmoothingEnabled=false; Cfg.day=0;

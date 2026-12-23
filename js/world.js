@@ -47,7 +47,7 @@ class World {
   // blend of a numeric biome property around borders
   val(x, key, w = 150) { const s = this.seg(x), i = this.segs.indexOf(s), v = BIOMES[s.b][key] || 0, n = this.segs[i + 1], p = this.segs[i - 1]; if (n && x > s.x1 - w) return lerp(v, BIOMES[n.b][key] || 0, .5 * smooth(s.x1 - w, s.x1, x)); if (p && x < s.x0 + w) return lerp(BIOMES[p.b][key] || 0, v, .5 + .5 * smooth(s.x0, s.x0 + w, x)); return v; }
   pickB(x, r) { const s = this.seg(x), i = this.segs.indexOf(s), n = this.segs[i + 1], p = this.segs[i - 1], w = 170; if (n && x > s.x1 - w && r.ok(.5 * smooth(s.x1 - w, s.x1, x))) return n.b; if (p && x < s.x0 + w && r.ok(.5 * (1 - smooth(s.x0, s.x0 + w, x)))) return p.b; return s.b; }
-  get(layer, i) { const k = layer + ':' + i; let c = this.cache.get(k); if (!c) { c = this['gen_' + layer](i, new Rng(hash(this.seed, layer.charCodeAt(0), layer.length, i))); this.cache.set(k, c); if (this.cache.size > 90) { const f = this.cache.keys().next().value; this.cache.delete(f); } } else { this.cache.delete(k); this.cache.set(k, c); } return c; }
+  get(layer, i) { const k = layer + ':' + i; let c = this.cache.get(k); if (!c) { c = this['gen_' + layer](i, new Rng(hash(this.seed, layer.charCodeAt(0), layer.length, i))); this.cache.set(k, c); if (this.cache.size > 90 + (F.W >> 4)) { const f = this.cache.keys().next().value; this.cache.delete(f); } } else { this.cache.delete(k); this.cache.set(k, c); } return c; }
 
   make(kind, r, x) {
     const st = this.st; let o;
@@ -64,10 +64,10 @@ class World {
   gen_main(i, r) { // the row right behind the road
     const N = 240, x0 = i * N, out = [], put = (k, x, by, z) => { const o = this.make(k, r, fl(x)); o.by = by; o.z = z; out.push(o); return o; };
     let gapA = 1e9, gapB = 1e9; const s = this.seg(x0 + N / 2);
-    for (const q of this.segs) if (q.mx >= x0 && q.mx < x0 + N) { const o = put(q.mark, q.mx, ['spring', 'onsen'].includes(q.mark) ? 5 : 1, ['spring', 'onsen'].includes(q.mark) ? 1 : 0); gapA = q.mx - o.s.w / 2 - 6; gapB = q.mx + o.s.w / 2 + 6 + (o.s2 ? 30 : 0); }
+    for (const q of this.segs) if (q.mx >= x0 && q.mx < x0 + N) { const o = put(q.mark, q.mx, ['spring', 'onsen'].includes(q.mark) ? 5 : 1, ['spring', 'onsen'].includes(q.mark) ? 1 : 0); gapA = q.mx - o.s.w / 2 - 6; gapB = q.mx + o.s.w / 2 + 6 + (o.s2 ? 50 : 0); }
     let x = x0; while (x < x0 + N) {
       const b = BIOMES[this.pickB(x, r)], k = r.w(b.back), o = this.make(k, r, 0), w = o.s.w;
-      if (x + w > x0 + N + 24 && (k === 'house' || k === 'stall' || k === 'teahouse' || k === 'torii')) { x += 14; if (r.ok(.6)) put(b === BIOMES.bamboo ? 'bamboo' : 'pine', x, 1, -1); x += 14; continue; }
+      if (x + w > x0 + N + 8 && (k === 'house' || k === 'stall' || k === 'teahouse' || k === 'torii')) { x += 14; if (r.ok(.6)) put(b === BIOMES.bamboo ? 'bamboo' : 'pine', x, 1, -1); x += 14; continue; }
       if (x + w > gapA && x < gapB) { x = gapB; continue; }
       o.x = fl(x + w / 2); o.by = 1; o.z = k === 'house' || k === 'stall' || k === 'teahouse' || k === 'torii' ? 0 : -1 + r.n() * .5; out.push(o); x += Math.max(8, w + r.i(...(k === 'teahouse' || k === 'torii' ? [0, 8] : b.gap)));
     }
