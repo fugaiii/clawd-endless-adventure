@@ -74,5 +74,14 @@ Claude can't hear audio: measure what can be measured and say so.
 
 ## What's next
 - **Spring, agreed:** cherry blossoms, rain puddles to jump in, Clawd deeply offended by pollen.
-- **Still to ask the owner:** does the season change by itself (by date?), by a setting, or per world? Do saved winter worlds stay winter?
+- **Seasons, decided by the owner:**
+  - A "Season" setting. The default is **auto: follows the real date**. The other option is **picking one yourself** (winter, spring, and later summer and autumn), and it stays on that.
+  - **Both hemispheres.** Auto has to be right in Australia and the rest of the south too, where the seasons are opposite: December is summer there, September is spring.
+- **Seasons, suggestions (not decided yet):**
+  - Guess the hemisphere from the time zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`: Australia/*, Antarctica/*, Pacific/Auckland, America/Sao_Paulo, America/Argentina/*, Africa/Johannesburg and so on). No location permission needed. Add a north/south switch for wrong guesses.
+  - Change on 1 March, June, September and December. The south is the same table shifted by six months.
+  - Only offer seasons that exist. While summer and autumn aren't built, auto should fall back to the closest finished one.
+  - Keep the season out of the seed, so a world name gives the same road in every season. Read the date through `Clock.now()`, so tests can fake it with `Clock.fake`, and test dates in both hemispheres.
+  - Day length and sunrise (`KEYS`) should follow the season. A southern sky could get its own constellations, like the Southern Cross.
+- **Still to ask the owner:** should the season switch overnight or blend in slowly over some days?
 - Winter is baked in at: `SNOW` caps inside nearly every generator in `scenery.js`, `ground()` and the flakes in `scene.js`, the short winter day in `KEYS`, `snowman`/`skate`/`slip` acts, winter hats, `VERBS`, `UNITS`, `SIGNS`, `TALK`, snow footsteps. A season object that those read from is probably the way in.
