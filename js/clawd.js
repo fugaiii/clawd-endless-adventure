@@ -294,6 +294,74 @@ const HATS = {
     .mmmmmmmmmmmmmmmmmmm.
     ...TTyTTyTTyTTyTTy...
     ...ooooooooooooooo...`, 2, 0, { H: '#ea6a62', y: '#d8b880' }],
+  // spring
+  straw: [`
+    ......yyyyyyyyyy......
+    .....yYYYYYYYYYYq.....
+    .....yYYyYYyYYyYq.....
+    .....yYYYYYYYYYYq.....
+    .....yYyYYyYYyYYq.....
+    .....RHRRRRRRRRRm.....
+    .....RRRRRRRRRRRm.....
+    ..yyyYYYYYYYYYYYYYqq..
+    yyYYyYYyYYyYYyYYyYYYqq
+    yYYYYYYYYYYYYYYYYYYYYq
+    .qqqqqqqqqqqqqqqqqqqq.
+    ...oooooooooooooooo...`, 2, 0, { H: '#ea6a62', Y: '#ecc46a', q: '#b98a48', y: '#fbe3a4' }],
+  flowercrown: [`
+    ...ZZZ..WWW..UU..WWW..
+    ..ZrrZZWWWWWUFFUWWWWW.
+    ..ZrUZZWWUWWUFFUWWUWW.
+    ..ZZZZEWWWWWEUUEWWWWWe
+    .eEZZEEeWWWeEEEEeWWWEe
+    eEEEeEEEeEEEeEEEeEEEee
+    .leEEleEEleEEleEEleEe.
+    ..eeeeeeeeeeeeeeeeee..
+    ...oooooooooooooooo...`, 2, 0, { l: '#8fcb84' }],
+  bucket: [`
+    .....SBBBBBBBBB.....
+    ....SBBBBBBBBBBV....
+    ....SBBBBWBBBBBV....
+    ...SBBBBWUWBBBBBV...
+    ...SBBBBBWBBBBBBV...
+    ...SBBBBBBBBBBBBV...
+    ...VVVVVVVVVVVVVV...
+    ..SBBBBBBBBBBBBBBV..
+    .SBBBBBBBBBBBBBBBBV.
+    .BBBBBBBBBBBBBBBBVV.
+    .VVVVVVVVVVVVVVVVVV.
+    ..oooooooooooooooo..`, 2, 0, {}],
+  bee: [`
+    ..kk............kk..
+    ..kk............kk..
+    ....k..........k....
+    .....UUUUUUUUUU.....
+    ...yUUUUUUUUUUUUY...
+    ..yyUUUUUUUUUUUUUY..
+    ..kkkkkkkkkkkkkkkk..
+    .kkkkkkkkkkkkkkkkkk.
+    .yyUUUUUUUUUUUUUUUY.
+    .yUUUUUUUUUUUUUUUYY.
+    .kkkkkkkkkkkkkkkkkk.
+    .yUUUUUUUUUUUUUUUYY.
+    ..oooooooooooooooo..`, 2, 0, { y: '#fff0a0' }],
+  flowerpot: [`
+    .......rrr.rrr......
+    .......rrZUZrr......
+    ........ZUUUZ.......
+    .......rrZUZrr......
+    .......rrreerr......
+    ..........E.........
+    .....lE...E..lE.....
+    ......EE..E.EE......
+    .......eEEEEe.......
+    ..hFFFFFFFFFFFFFFn..
+    ..hFFFFFFFFFFFFFnn..
+    ..nnnnnnnnnnnnnnnn..
+    ...hFFFFFFFFFFFFn...
+    ...hFFFFFFFFFFFnn...
+    ...hFFFFFFFFFFFnn...
+    ..oooooooooooooooo..`, 2, 0, { F: '#c86a4a', h: '#e28f6a', n: '#94442f', l: '#8fcb84' }],
   party: [`
     ........UUU.........
     .......UUUUU........
@@ -313,6 +381,7 @@ const HATS = {
 };
 const HAT_NAMES = {
   knit: 'the good hat', santa: 'santa hat', beanie: 'red beanie', bobble: 'pom-pom hat', ushanka: 'ushanka', antlers: 'antlers', elf: 'elf hat', tophat: 'fancy top hat',
+  straw: 'straw hat', flowercrown: 'flower crown', bucket: 'bucket hat', bee: 'bee hat', flowerpot: 'an actual flower pot',
   tree: 'an entire tree', bow: 'gift bow', frog: 'frog hat', wizard: 'wizard hat', mushroom: 'mushroom hat', party: 'party hat', earmuffs: 'earmuffs', headphones: 'headphones',
 };
 function drawHat(f, info, name, dx = 0, dy = 0) {
@@ -327,6 +396,9 @@ function drawHat(f, info, name, dx = 0, dy = 0) {
   const [art, sink, nx, map] = HATS[name], rows = rowsOf(art), aw = wid(rows);
   f.art(rows, rnd(x + w / 2 - aw / 2) + (left ? -nx : nx), y - rows.length + sink, { flip: left, map: { ...map, o: info.shade || null } });
 }
+// what he'd pick from behind his back, by season
+const WARM = ['straw', 'flowercrown', 'bucket', 'bee', 'flowerpot'], COLD = ['santa', 'beanie', 'bobble', 'ushanka', 'antlers', 'elf', 'tree', 'earmuffs', 'knit'];
+const hatsNow = () => Object.keys(HAT_NAMES).filter(h => !(W0.g > .5 ? COLD : WARM).includes(h));
 const hatH = n => n in HATS ? rowsOf(HATS[n][0]).length - HATS[n][1] : 5;
 function hatSprite(name) { const s = new Spr(34, 32, 17, 29); drawHat(s, { x: 9, top: 23, w: 16, view: 'front', shade: null }, name); return s; }
 
@@ -344,6 +416,14 @@ const ITEMS = {
     Geeeg
     Geeeg
     .ggg.`,
+  cone: `
+    .rrr.
+    rrrWr
+    rrrrr
+    qNqNq
+    .NqN.
+    .qNq.
+    ..N..`,
   book: `
     BBBBB
     BWWWB

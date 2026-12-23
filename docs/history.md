@@ -61,6 +61,16 @@ Answers that shaped it: winter first, more seasons later. A really slow day cycl
 | Music stayed muffled when the tab was hidden during a nap | un-muffled on `visibilitychange` |
 | Bedtime wrong on nights when the clocks change | nights are built from the calendar |
 
+## Spring (23 December 2026)
+The owner's answers are in `CLAUDE.md` under "Seasons". New biomes: cherry grove, flower meadow, mountain hike, the lookout, the city (also in winter). The market sells flowers, the lake thaws and gets ducklings, snowmen melt into a puddle with a carrot. New: rain and puddles, petals, pollen, fireflies, a frog raincoat, umbrellas, five spring hats, ice cream, train rides, hedgehog, frogs, lambs, butterflies, bees, a snail, an owl, a manul, pigeons and a very rare pink sheep.
+
+| Bug found on the way | Fix |
+|---|---|
+| Bar crashed when it started raining | the rain label had the same name as the bar's spinning star |
+| Study mode in the middle of a chat with Clawdia crashed the game | she walks off by herself |
+| He left the lookout just before sunset and never stopped to look | the road bends later, the lookout is longer, and he waits for the good part |
+| Flowers and snow patches turned into stripes after a long walk | the ground near the camera uses real perspective now |
+
 ## Decisions worth keeping
 - The software renderer exists for the look: one pixel grid for everything, lamps that really light snow and trees, dithered falloff. About 4 ms a frame at 1080p, capped at 30 fps to save battery.
 - Clawd is drawn unlit, always in his true orange.

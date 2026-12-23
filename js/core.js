@@ -97,15 +97,19 @@ function wrapText(s, max) {
 
 // ---------------------------------------------------------------- sprites
 const rowsOf = a => Array.isArray(a) ? a : a.trim().split('\n').map(s => s.trim());
+// snow is paint on top. while Spr.track is on, a sprite remembers what lies under it, so spring can melt it off again (season.js)
+const SNOWY = new Set();
 class Spr {
+  static track = false;
+  cover(i) { if (!this.un) this.un = new Uint32Array(this.px.length); if (!SNOWY.has(this.px[i])) this.un[i] = this.px[i]; }
   constructor(w, h, ax = w >> 1, ay = h) { this.w = w; this.h = h; this.ax = ax; this.ay = ay; this.px = new Uint32Array(w * h); }
   clear() { this.px.fill(0); return this; }
-  put(x, y, c) { x = fl(x); y = fl(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c === null ? 0 : C(c); }
+  put(x, y, c) { x = fl(x); y = fl(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) { const i = y * this.w + x, v = c === null ? 0 : C(c); if (Spr.track && SNOWY.has(v)) this.cover(i); this.px[i] = v; } }
   get(x, y) { x = fl(x); y = fl(y); return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.px[y * this.w + x] : 0; }
   rect(x, y, w, h, c) {
     c = c === null ? 0 : C(c); x = fl(x); y = fl(y); w = fl(w); h = fl(h);
     const x1 = Math.min(this.w, x + w), y1 = Math.min(this.h, y + h);
-    for (let j = Math.max(0, y); j < y1; j++) for (let i = Math.max(0, x); i < x1; i++) this.px[j * this.w + i] = c;
+    const sn = Spr.track && SNOWY.has(c); for (let j = Math.max(0, y); j < y1; j++) for (let i = Math.max(0, x); i < x1; i++) { if (sn) this.cover(j * this.w + i); this.px[j * this.w + i] = c; }
   }
   box(x, y, w, h, c) { this.rect(x, y, w, 1, c); this.rect(x, y + h - 1, w, 1, c); this.rect(x, y, 1, h, c); this.rect(x + w - 1, y, 1, h, c); }
   rrect(x, y, w, h, c) { this.rect(x + 1, y, w - 2, h, c); this.rect(x, y + 1, w, h - 2, c); }

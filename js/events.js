@@ -100,12 +100,12 @@ function critter(kind, o = {}) { // generic walker/hopper
     kind, x: W0.cam + F.W + 24, by: 6, z: 4, vx: 0, t: R0.f(0, 3), hopT: 0, face: -1, rate: 6, pitch: PITCH[kind], h: HEIGHT[kind] || 10, ...o,
     step(dt) { this.t += dt; this.x += this.vx * dt; if (this.vx) this.face = Math.sign(this.vx); this.think && this.think(dt); if ((this.x - W0.cam < -60 && this.vx <= W0.speed) || (this.vx > 0 && this.x - W0.cam > F.W + 60)) this.dead = 1; },
     head() { return [this.x - W0.cam, F.GY + this.by - this.h + (this.yy || 0)]; },
-    draw(q, x, y) { const hop = this.hop || 0, mv = Math.abs(this.vx) > 1, p = mod(this.t * (hop || 1) * .5, 1); this.yy = hop && mv ? -rnd(Math.abs(Math.sin(Math.PI * p)) * (this.leap || (kind === 'bunny' ? 6 : 4))) : 0; const n = fr2.length, s = this.pose && !mv ? CR[this.pose][0] : fr2[mv ? (hop ? (p > .15 && p < .8 ? 1 : 0) % n : fl(this.t * this.rate) % n) : 0]; if (kind !== 'yeti') groundShadow(x, y, s.w * .72 + (this.yy || 0)); const flip = kind === 'penguin' || kind === 'snowman' || kind === 'yeti' || kind === 'monkey' ? 0 : this.face < 0 ? 1 : 0; if (this.kind === 'duck') F.rect(x - 4, y - 0, 9, 3, '#7a4a30', 1); F.blit(s, x, y + this.yy, 1, kind === 'yeti' ? { maxY: F.GY + 1 } : { flip }); if (this.kind === 'linus') F.blit(CR.penguin[0], x + 13, y + 1, 1); if (this.puff) this.puff(x, y); },
+    draw(q, x, y) { const hop = this.hop || 0, mv = Math.abs(this.vx) > 1, p = mod(this.t * (hop || 1) * .5, 1); this.yy = hop && mv ? -rnd(Math.abs(Math.sin(Math.PI * p)) * (this.leap || (kind === 'bunny' ? 6 : 4))) : 0; const n = fr2.length, s = this.pose && !mv ? CR[this.pose][0] : fr2[mv ? (hop ? (p > .15 && p < .8 ? 1 : 0) % n : fl(this.t * this.rate) % n) : 0]; if (kind !== 'yeti' && !this.noShadow) groundShadow(x, y, s.w * .72 + (this.yy || 0)); const flip = kind === 'penguin' || kind === 'snowman' || kind === 'yeti' || kind === 'monkey' ? 0 : this.face < 0 ? 1 : 0; if (this.kind === 'duck') F.rect(x - 4, y - 0, 9, 3, '#7a4a30', 1); F.blit(s, x, y + this.yy, 1, kind === 'yeti' ? { maxY: F.GY + 1 } : { flip }); if (this.kind === 'linus') F.blit(CR.penguin[0], x + 13, y + 1, 1); if (this.puff) this.puff(x, y); },
   }; W0.actors.push(a); return a;
 }
 // a conversation while Clawd strolls past
 function converse(d) {
-  const still = ['snowman', 'owl', 'monkey', 'duck', 'yeti', 'cat', 'goat', 'deer', 'moose', 'sheep', 'raccoon', 'wolf', 'otter', 'seal', 'capywalk', 'crab', 'dog'].includes(d.w), a = critter(d.w, { by: still ? 5 : 6, z: 3.4, face: -1, vx: 0 }); a.talking = 1; let i = 0, wait = .2, begun = 0; Dir.chat = a;
+  const still = ['snowman', 'owl', 'monkey', 'duck', 'yeti', 'cat', 'goat', 'deer', 'moose', 'sheep', 'raccoon', 'wolf', 'otter', 'seal', 'capywalk', 'crab', 'dog', 'hedgehog', 'frog', 'snail', 'manul', 'pigeon'].includes(d.w), a = critter(d.w, { by: still ? 5 : 6, z: 3.4, face: -1, vx: 0 }); a.talking = 1; let i = 0, wait = .2, begun = 0; Dir.chat = a;
   if (d.w === 'yeti') { a.by = 2; a.z = 1; } if (still) tidy(a);
   a.think = dt => {
     const sx = a.x - W0.cam; if (!begun) { if (sx < Math.min(F.W - 26, Clw.x + 118) && Clw.act === 'walk') { begun = 1; if (!still) a.vx = d.follow ? 13.5 : 6.5; } else if (!still && sx < F.W + 10) a.vx = 0; return; }
@@ -143,8 +143,9 @@ const roomy = o => { let ok = !o.hide; Scene.each('main', 240, 1, L => { for (co
 const near = (kinds, a = 40, b = 400) => { let best = null; Scene.each('main', 240, 1, L => { for (const o of L) if (!o.hide && kinds.includes(o.kind) && o.x > Clw.wx + a && o.x < Clw.wx + b && (!best || o.x < best.x)) best = o; }); return best; };
 
 // where a tired Clawd belongs: logs in the woods, benches near people. add a line here for new biomes
-const SEAT = { village: ['bench'], market: ['bench'], lake: ['bench'], pass: ['bench'], forest: ['log'], birch: ['log', 'bench'], crystal: ['log'], bamboo: ['bench'] };
-const WILD = ['forest', 'birch', 'pass', 'crystal'];   // campfire country
+const SEAT = { city: ['bench'], sakura: ['bench'], meadow: ['bench'], hike: ['bench'], horizon: ['bench'], village: ['bench'], market: ['bench'], lake: ['bench'], pass: ['bench'], forest: ['log'], birch: ['log', 'bench'], crystal: ['log'], bamboo: ['bench'] };
+const IN_TOWN = ['village', 'market', 'city'];
+const WILD = ['forest', 'birch', 'pass', 'crystal', 'hike', 'meadow'];   // campfire country
 const seatAhead = b => { const k = SEAT[BIOMES_AT()] || ['bench'], o = near(k, 60, b); return o && roomy(o) ? o : ahead(R0.pick(k)); };
 const clearSpot = (x, w, all) => Scene.each('main', 240, 1, L => { for (const o of L) if ((all || o.z >= 1) && Math.abs(o.x - x) < w + o.s.w / 2 && (all || o.kind !== 'lamp')) o.hide = 1; });
 const climbs = o => o.kind === 'log' && R0.ok(.14) ? 'climb' : 'jump';
@@ -203,13 +204,13 @@ const EV = {
     const kind = R0.pick(['bunny', 'bunny', 'squirrel']), a = critter(kind, { by: 9, z: 5.5, face: -1 }); a.think = () => { if (!a.vx && !Clw.appt && Clw.act !== 'amazed') a.vx = 44; }; book(a.x - 30, () => { Clw.start('amazed', { after: () => { a.vx = 44; return R0.ok(.5) ? 'wave' : null; } }); Snd.chime(1); if (R0.ok(.35)) later(1.3, () => Clw.act !== 'walk' && Bubbles.say(Clw, R0.pick(['he is so round...', 'hello, tiny sir!', 'O_O', 'small friend!!', 'i would die for it.']))); });
   },
   talk() {
-    const b = BIOMES_AT(), home = { goat: 'pass', deer: 'forest birch', moose: 'forest pass lake', sheep: 'pass village birch', raccoon: 'village market forest', wolf: 'forest pass crystal', otter: 'lake', seal: 'lake', capywalk: 'bamboo market', crab: 'lake market village', dog: 'village market birch', yeti: 'pass forest crystal', owl: 'forest birch village crystal' };
-    const fits = d => (!d.n || W0.P.night > .5) && (!d.g || Clock.groggy() > .1) && (!d.hat || Clw.hat) && (!d.b || d.b === b) && (home[d.w] || b).includes(b); let p = TALK.filter(d => fits(d) && !Dir.said.has(d));
+    const b = BIOMES_AT(), home = { goat: 'pass', deer: 'forest birch', moose: 'forest pass lake', sheep: 'pass village birch', raccoon: 'village market forest', wolf: 'forest pass crystal', otter: 'lake', seal: 'lake', capywalk: 'bamboo market', crab: 'lake market village', dog: 'village market birch city meadow', hedgehog: 'forest birch meadow village', frog: 'lake forest bamboo meadow', pigeon: 'city market', yeti: 'pass forest crystal', owl: 'forest birch village crystal' };
+    const fits = d => (!d.s || (d.s === 's') === isSpring()) && (!d.n || W0.P.night > .5) && (!d.g || Clock.groggy() > .1) && (!d.hat || Clw.hat) && (!d.b || d.b === b) && (home[d.w] || b).includes(b); let p = TALK.filter(d => fits(d) && !Dir.said.has(d));
     if (!p.length) { Dir.said.clear(); p = TALK.filter(fits); } const d = R0.pick(p); Dir.said.add(d); converse({ ...d });
   },
   // ---------------- breaks
-  sit() { const o = seatAhead(500); book(o.x - 14, () => { o.z = Math.min(o.z, 4.5); Clw.start('sit', { seat: seatOf(o), sx: o.x, up: climbs(o), with: R0.w({ cocoa: BIOMES_AT() === 'bamboo' ? 0 : 5, tea: BIOMES_AT() === 'bamboo' ? 6 : .6, book: 3, none: 2 }), dur: R0.f(18, 34), say: R0.ok(.3) ? R0.pick(['nice out here.', 'you should take a break too.', 'have you had water today?', 'five more minutes. or fifty...', 'you are doing great, btw.']) : 0 }); }); },
-  nap() { const b = BIOMES_AT(); if ((b === 'village' || b === 'market') && R0.ok(.55)) return EV.inn(); const o = seatAhead(420); book(o.x - 14, () => { o.z = Math.min(o.z, 4.5); Clw.start('nap', { seat: seatOf(o), sx: o.x, up: climbs(o), blanket: R0.ok(o.kind === 'log' ? .4 : .2), dur: R0.f(38, 80) }); }); },
+  sit() { const o = seatAhead(500); book(o.x - 14, () => { o.z = Math.min(o.z, 4.5); Clw.start('sit', { seat: seatOf(o), sx: o.x, up: climbs(o), with: R0.w({ cone: isSpring() ? 4 : 0, cocoa: isSpring() || BIOMES_AT() === 'bamboo' ? 0 : 5, tea: BIOMES_AT() === 'bamboo' ? 6 : isSpring() ? 2 : .6, book: 3, none: 2 }), dur: R0.f(18, 34), say: R0.ok(.3) ? R0.pick(['nice out here.', 'you should take a break too.', 'have you had water today?', 'five more minutes. or fifty...', 'you are doing great, btw.']) : 0 }); }); },
+  nap() { const b = BIOMES_AT(); if (IN_TOWN.includes(b) && R0.ok(.55)) return EV.inn(); const o = seatAhead(420); book(o.x - 14, () => { o.z = Math.min(o.z, 4.5); Clw.start('nap', { seat: seatOf(o), sx: o.x, up: climbs(o), blanket: R0.ok(o.kind === 'log' ? .4 : .2), dur: R0.f(38, 80) }); }); },
   inn(night, now) { // a real bed. he checks in, we wait outside
     const o = W0.world.make('inn', R0, 0), x = o.x = now ? fl(Clw.wx) + 20 : spot(fl(W0.cam + F.W + 60), o.s.w / 2 + 5, 1); o.by = 1; o.z = .5; clearSpot(x, o.s.w / 2 + 5, 1); W0.extras = W0.extras.filter(q => Math.abs(q.x - x) > o.s.w / 2 + q.s.w / 2); W0.extras.push(o);
     const D = { x: x + o.door, by: 1, z: .6, keep: 1, open: 0, lit: 0, zzz: 0, step() { if (this.x - W0.cam < -100) this.dead = 1; }, draw(q, sx, sy) { innDoor(q, sx, sy, o); } }; W0.actors.push(D);
@@ -221,7 +222,7 @@ const EV = {
     if (now) { W0.cam = l.x - Clw.x; Clw.start('nap', sleep); } else book(l.x - 14, () => Clw.start('camp', { seat, sx: l.x, up: climbs(l), stay: nap ? 1 : 0, nextArgs: nap ? sleep : null }));
   },
   bed(now) { // bedtime by the real clock: inn in town, campfire in the wild, bench by the lake
-    const b = BIOMES_AT(); Clw.mode = null; if (b === 'village' || b === 'market') return EV.inn(1, now); if (WILD.includes(b)) return EV.camp(1, now);
+    const b = BIOMES_AT(); Clw.mode = null; if (IN_TOWN.includes(b)) return EV.inn(1, now); if (WILD.includes(b)) return EV.camp(1, now);
     const o = now ? ahead('bench', 7, Clw.x - F.W) : seatAhead(420), arg = { seat: seatOf(o), sx: o.x, blanket: 1, night: 1, already: now }; o.z = Math.min(o.z, 4.5); if (now) { W0.cam = o.x - Clw.x; Clw.start('nap', arg); } else book(o.x - 14, () => Clw.start('nap', arg));
   },
   laptop() { book(Clw.wx + 25, () => Clw.start('laptop')); },
@@ -272,23 +273,6 @@ function fwDraw(f) { // a rocket, then one of three bursts: ring, peony or willo
   for (let i = 0; i < n; i++) { const a = i / n * TAU + (kind ? h01(i, 5) * .5 : 0), m = kind === 0 ? (i % 2 ? 1 : .6) : .35 + .65 * Math.sqrt(h01(i, 9)), fall = q * q * (kind === 2 ? 26 : 10), tail = kind === 2 ? 6 : 3; for (let k = 0; k < tail; k++) { const qq = Math.max(0, q - k * .035), RR = r * (1 - (1 - qq) ** 3) * m, xx = x + Math.cos(a) * RR, yy = y + Math.sin(a) * RR + fall * (qq / Math.max(q, .01)) ** 2; if (q > .5 && h01(i, k, fl(t * 12)) < (q - .45) * 1.8) continue; if (yy < F.GY - 4) F.put(xx, yy, k === 0 ? (q < .3 ? '#ffffff' : c[i % 2]) : mixc(c[i % 2], W0.P.mid, .2 + k * .13), 0); } }
 }
 
-// Clawdia. pink, unbothered, always busy with her own thing
-const PINK = { body: '#e88ba4', shade: '#c17a8f' };
-function clawdia(o = {}) {
-  const act = o.act || R0.pick(['read', 'laptop', 'zen', 'nap']), x = spot(fl(W0.cam + F.W + 46), 26), cv = newCv(), bench = act === 'read' || act === 'nap' ? W0.world.make('bench', R0, x) : null, lampO = W0.world.make('lamp', R0, x + 26); lampO.by = 3; lampO.z = 2.1; clearSpot(x, 26); W0.extras = W0.extras.filter(q => Math.abs(q.x - x) > 60); W0.extras.push(lampO); if (bench) { bench.by = 3; bench.z = 2.2; W0.extras.push(bench); }
-  UI.count('clawdia'); let seen = 0;
-  W0.actors.push({ x, by: 3, z: 2.4, t: 0, clawdia: 1, step(dt) { this.t += dt; const d = this.x - Clw.wx; if (d < 34 && !seen && Clw.act === 'walk') { seen = 1; Clw.setMode('shy', 5); } if (d < -30 && seen === 1) { seen = 2; W0.fx.push({ x: Clw.wx + 2, y: Clw.hd[1] - 4, vx: 3, vy: -9, g: 0, t: 0, life: 2.6, heart: 1 }); } }, head() { return [this.x - W0.cam, F.GY - 14]; }, draw(q, sx, sy) {
-    const f = cv.clear(), t = this.t, bl = blinkNow(t + 1.7), br = fl(t / .9) % 2; let i;
-    if (act === 'zen') { i = zenPose(f, 40, 57, { O: PINK.body, o: PINK.shade }); for (let k = 0; k < 4; k++) { const p = mod(t * .2 + k / 4, 1); f.put(34 + (k * 9) % 29, 66 - p * 22, 'r'); } }
-    else if (act === 'laptop') { const s = fl(t / .17) % 2; i = clawd(f, { ...PINK, y: 53, lookv: 1, eyes: bl ? 'blink' : mod(t, 9) > 7 ? 'happy' : 'normal', la: s ? 'low' : 'mid', ra: s ? 'mid' : 'low' }); LAPTOP(f); f.art(['.r.', 'rWr', '.r.'], 47, 64); f.rect(46, 63, 5, 5, 'G'); f.art(['.Z.Z.', 'ZZZZZ', '.ZZZ.', '..Z..'], 46, 63); }
-    else if (act === 'nap') { i = clawd(f, { ...PINK, y: 57 + br, h: 11 - br, eyes: 'closed', la: 'low', ra: 'low' }); f.rect(37, 64, 22, 6, 'p'); f.rect(37, 64, 22, 1, 'W'); zs(f, i, t); }
-    else { i = clawd(f, { ...PINK, lookv: 1, eyes: bl ? 'blink' : mod(t, 11) > 8 ? 'happy' : 'normal', y: 56 + br, h: 12 - br, legs: fl(t / .8) % 2 ? [1, 0, 1, 0] : [0, 1, 0, 1] }); f.rect(41, 62, 14, 7, 'P'); f.rect(42, 61, 6, 7, 'T'); f.rect(49, 61, 6, 7, 'T'); f.rect(48, 61, 1, 7, 'M'); f.rect(38, 63, 3, 3, PINK.body); f.rect(55, 63, 3, 3, PINK.body); }
-    f.art(['.r.r.', 'rrWrr', '.r.r.'], 50, i.top - 3); // the little flower
-    { const A = W0.P.a, n = f.px; for (let k = 0; k < n.length; k++) if (n[k]) { const c = n[k]; n[k] = mixc(c, pack((c & 255) * A[0], (c >> 8 & 255) * A[1], (c >> 16 & 255) * A[2]), .4); } }   // a bit dimmer than him, but still properly pink
-    F.blit(cv, sx, sy + (bench ? -8 : act === 'zen' ? -2 - br : 0), 0); if (!bench) for (let k = -8; k < 8; k++) { const xx = sx + k, yy = sy; if (xx >= 0 && xx < F.W) { const q = yy * F.W + xx; F.col[q] = mixc(F.col[q] | 0xff000000, '#5f74ac', .4); } }
-  } });
-}
-
 // ---------------------------------------------------------------- a lost hat always finds its way home
 function foundHat(k, hat) {
   const sp = hatSprite(hat), W = F.W, mk = (x, y, o = {}) => { const h = { x, y, z: 4.9, keep: 0, bury: 0, step() { }, draw(q, sx) { F.blit(sp, sx, fl(q.y), 0, q.bury ? { maxY: q.bury } : null); }, ...o }; W0.actors.push(h); return h; };
@@ -313,26 +297,26 @@ function innDoor(q, x, y, o) {
 const GAP = { hatblow: 55, hatswap: 80, treestar: 45, snowman: 30, segfault: 150, ufo: 120, sleigh: 90, yeti: 70, parade: 80, fireworks: 60, meteor: 70, aurora: 50, constellation: 90, btc: 40, train: 22, snowball: 30, slip: 30, zoomies: 18, skate: 14, bunny: 14, dump: 22, headbird: 20, sneeze: 25, yawn: 18, shiver: 25, look: 12, flake: 16, laptop: 35, zen: 25, camp: 25, read: 12, skip: 14, wish: 20, skylanterns: 75, crane: 12, panda: 9, snowfox: 10, deer: 9, moose: 35, wolf: 30, otter: 14, seal: 20, raccoon: 25, dog: 35, sheep: 35, capy: 20, mice: 18 };
 const Dir = {
   small: 7, mid: 55, brk: 150, rare: 420, talkT: 26, sky: 200, said: new Set(), chat: null, luck: 1, nextDia: 0, log: [], last: {},
-  reset(w, cam = 0) { this.small = R0.f(25, 50); this.talkT = R0.f(90, 200); this.mid = R0.f(170, 330); this.brk = R0.f(300, 620); this.rare = R0.f(900, 2000); this.sky = R0.f(200, 500); this.chat = null; this.last = {}; const r = new Rng(w.seed ^ 0xC1A); this.nextDia = w.name.includes('clawdia') ? 260 : r.f(45000, 150000); this.nextDia += cam; },
+  reset(w, cam = 0) { this.small = R0.f(25, 50); this.talkT = R0.f(90, 200); this.mid = R0.f(170, 330); this.brk = R0.f(300, 620); this.rare = R0.f(900, 2000); this.sky = R0.f(200, 500); this.chat = null; this.last = {}; const r = new Rng(w.seed ^ 0xC1A); this.nextDia = w.name.includes('clawdia') ? 260 : r.f(45000, 150000) * w.st.crushN; this.nextDia += cam; },
   run(k, ...a) { this.log.push(k); this.last[k] = W0.t; EV[k](...a); },
-  pick(o) { const q = {}; let n = 0; for (const k in o) if (o[k] > 0 && !(W0.t - (this.last[k] ?? -1e9) < (GAP[k] || 7) * 60 / Math.max(1, this.luck))) { q[k] = o[k]; n++; } return n ? R0.w(q) : null; },
+  pick(o) { o = inSeason(o); const q = {}; let n = 0; for (const k in o) if (o[k] > 0 && !(W0.t - (this.last[k] ?? -1e9) < (GAP[k] || 7) * 60 / Math.max(1, this.luck))) { q[k] = o[k]; n++; } return n ? R0.w(q) : null; },
   go(o) { const k = this.pick(o); if (k) this.run(k); },
   step(dt) {
-    const k = dt * this.luck, b = BIOMES_AT(), IN = q => q.includes(b), n = W0.P.night > .5, m = W0.st.mood, clear = W0.over < .35;
+    Lookout.step(dt); const k = dt * this.luck, b = BIOMES_AT(), IN = q => q.includes(b), n = W0.P.night > .5, m = W0.st.mood, clear = W0.over < .35;
     // the sky does its own thing, study mode or not
     this.sky -= k; if (this.sky < 0) { this.sky = R0.f(420, 900); this.go({ star: n ? 5 : 0, birds: n ? 0 : 4, aurora: n && clear ? .9 : 0, constellation: n && clear ? .7 : 0, skylanterns: n && clear && ['bamboo', 'village', 'lake', 'market'].includes(b) ? .5 : 0, crane: !n && ['bamboo', 'lake'].includes(b) ? 3 : 0 }); }
     if (Cfg.study) { if (Clw.lost && W0.t > Clw.lost.at) { const h = Clw.lost.hat; Clw.lost.at = 1e12; foundHat('bird', h); } return; }
     if (['nap', 'inn'].includes(Clw.act) && Clw.a.night) { this.small -= k; if (this.small < 0) { this.small = R0.f(120, 300); this.go({ squirrel: 1, bunnies: 1, fox: 1.6, deer: b === 'forest' || b === 'birch' ? 3 : .5, wolf: n && IN('forest pass crystal') ? 1.2 : 0, cat: IN('village market') ? 2 : 0, mice: IN('village market') ? 1 : 0, train: b === 'lake' ? 1.4 : 0 }); } return; }
     if (Clw.act === 'walk' && !Clw.appt && !this.chat && Clock.shouldSleep()) { this.brk = R0.f(300, 600); return this.run('bed'); }
-    if (Clw.wx > this.nextDia && Clw.act === 'walk' && !Clw.appt && !this.chat) { if (markNear(W0.cam + F.W + 46, 130)) { this.nextDia += 60; return; } this.nextDia = Clw.wx + R0.f(90000, 220000); this.run('clawdia'); this.small = Math.max(this.small, 20); this.talkT = Math.max(this.talkT, 40); this.mid = Math.max(this.mid, 40); return; }
+    if (Clw.wx > this.nextDia && Clw.act === 'walk' && !Clw.appt && !this.chat) { if (markNear(W0.cam + F.W + 46, 130)) { this.nextDia += 60; return; } this.nextDia = Clw.wx + R0.f(90000, 220000) * W0.world.seg(Clw.wx).st.crushN; this.run('clawdia'); this.small = Math.max(this.small, 20); this.talkT = Math.max(this.talkT, 40); this.mid = Math.max(this.mid, 40); return; }
     this.small -= k; this.mid -= k; this.brk -= dt; this.rare -= k; this.talkT -= k;
     if (Clw.act !== 'walk' || Clw.appt || this.chat || Clw.mode) return;
     if (Clw.lost && W0.t > Clw.lost.at) { Clw.lost.at = W0.t + 120; return this.run('findhat'); }
     const ice = W0.world.val(Clw.wx, 'ice') > .8, windy = Math.abs(W0.wind) + Math.abs(W0.gust) > .8, busy = W0.extras.some(o => Math.abs(o.x - Clw.wx - 20) < 50);
     if (this.rare < 0) { this.rare = R0.f(1500, 3000); this.small = 30; return this.go({ sleigh: n ? 3 : 0, ufo: n ? 2 : 1, fireworks: n && (b === 'village' || b === 'market') ? 4 : n ? 1 : 0, meteor: n && clear ? 2.5 : 0, aurora: n && clear ? 2 : 0, constellation: n && clear ? 1.6 : 0, skylanterns: n && clear ? (b === 'bamboo' ? 5 : ['village', 'lake', 'market'].includes(b) ? 2 : 0) : 0, yeti: b === 'pass' || b === 'forest' ? 4 : 1, parade: 3, segfault: 1, hatswap: 2.4 }); }
-    if (this.brk < 0) { this.brk = R0.f(540, 960); this.small = 30; return this.go({ nap: (n ? 4 : 2) * (m === 'sleepy' ? 2 : 1), sit: 4, zen: 1.8, camp: WILD.includes(b) ? (n ? 4 : 1.4) : 0, laptop: 1.2 }); }
+    if (this.brk < 0) { this.brk = R0.f(540, 960); this.small = 30; return this.go({ nap: (n ? 4 : 2) * (m === 'sleepy' ? 2 : 1), sit: 4, zen: 1.8, camp: WILD.includes(b) ? (n ? 4 : 1.4) : 0, laptop: 1.2, ride: W0.rain < .3 ? 1.6 : .8 }); }
     if (this.mid < 0) { if (busy) return; this.mid = R0.f(260, 520); this.small = 26; return this.go(ice && R0.ok(.7) ? { skate: 3, slip: 1 } : { zoomies: m === 'bouncy' ? 5 : 2, snowman: 2, hatblow: Clw.hat ? (windy ? 1 : .15) : 0, treestar: b === 'lake' ? 0 : 1.4, train: b === 'lake' ? 4 : b === 'birch' ? 1 : 0, snowball: b === 'village' || b === 'market' ? 2.2 : .5, bunny: 3, dump: b === 'forest' ? 2.4 : .6, slip: .2, btc: Cfg.btc ? 1.3 : 0 }); }
     if (this.talkT < 0) { this.talkT = R0.f(240, 480); this.small = 24; return this.run('talk'); }
-    if (this.small < 0) { this.small = R0.f(60, 130); return this.go({ hum: m === 'cheery' ? 4 : 2, content: 2, gaze: m === 'curious' ? 3 : 1.4, cocoa: Clock.groggy() > .1 ? 12 : 1.6, flake: .8, look: .6, sneeze: .4, yawn: Clock.groggy() > .1 ? 8 : m === 'sleepy' ? 1.6 : n ? .6 : .2, shiver: windy ? 1 : .15, skip: m === 'bouncy' ? 2 : .6, squirrel: IN('market lake') ? .4 : 1.2, bunnies: 1, fox: IN('forest birch') ? 1.3 : .4, snowfox: IN('pass lake crystal') ? 1.2 : 0, deer: IN('forest birch') ? 2 : b === 'pass' ? .8 : .2, moose: IN('forest pass lake') ? .6 : 0, wolf: n && IN('forest pass crystal') ? .8 : 0, otter: b === 'lake' ? 1.4 : 0, seal: b === 'lake' ? 1.2 : 0, raccoon: IN('village market') ? .8 : 0, dog: IN('village market birch') ? .7 : 0, sheep: b === 'pass' ? .9 : IN('village birch') ? .4 : 0, capy: b === 'bamboo' ? 1.4 : b === 'market' ? .4 : 0, mice: IN('village market') ? .7 : 0, cat: IN('village market') ? 1.6 : 0, goat: b === 'pass' ? 1.6 : 0, panda: b === 'bamboo' ? 3 : 0, crane: b === 'bamboo' && !n ? 2 : 0, headbird: Clw.hat ? .9 : .2, read: near(['sign'], 50, 420) ? 1.2 : 0 }); }
+    if (this.small < 0) { this.small = R0.f(60, 130); return this.go({ hum: m === 'cheery' ? 4 : 2, content: 2, gaze: m === 'curious' ? 3 : 1.4, cocoa: Clock.groggy() > .1 ? 12 : 1.6, flake: .8, look: .6, sneeze: .4, yawn: Clock.groggy() > .1 ? 8 : m === 'sleepy' ? 1.6 : n ? .6 : .2, shiver: windy ? 1 : .15, skip: m === 'bouncy' ? 2 : .6, squirrel: IN('market lake') ? .4 : 1.2, bunnies: 1, fox: IN('forest birch') ? 1.3 : .4, snowfox: IN('pass lake crystal') ? 1.2 : 0, deer: IN('forest birch') ? 2 : b === 'pass' ? .8 : .2, moose: IN('forest pass lake') ? .6 : 0, wolf: n && IN('forest pass crystal') ? .8 : 0, otter: b === 'lake' ? 1.4 : 0, seal: b === 'lake' ? 1.2 : 0, raccoon: IN('village market city') ? .8 : 0, dog: IN('village market birch city meadow') ? .7 : 0, sheep: b === 'meadow' ? 1.4 : b === 'pass' ? .9 : IN('village birch') ? .4 : 0, capy: b === 'bamboo' ? 1.4 : b === 'market' ? .4 : 0, mice: IN('village market') ? .7 : 0, cat: IN('village market city') ? 1.4 : 0, goat: IN('pass hike') ? 1.6 : 0, panda: b === 'bamboo' ? 3 : 0, crane: b === 'bamboo' && !n ? 2 : 0, headbird: Clw.hat ? .9 : .2, read: near(['sign'], 50, 420) ? 1.2 : 0, ...springSmall(b, n) }); }
   },
 };

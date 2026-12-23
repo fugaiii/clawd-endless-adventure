@@ -1,7 +1,7 @@
 # Clawd's endless adventure: project memory
 
 A cozy, endless pixel-art walk. Clawd (the orange Claude Code mascot) strolls along a road and you watch, mostly while studying.
-Winter is finished. **Next up: spring** (see "What's next"). Read `docs/history.md` for the full story, every bug and every request.
+Winter and spring are finished. **Next up: summer and autumn** (see "What's next"). Read `docs/history.md` for the full story, every bug and every request.
 
 - **Live:** https://fugaiii.github.io/clawd-endless-adventure/ (GitHub Pages, deploys from `main`, about a minute after a push)
 - **Repo:** fugaiii/clawd-endless-adventure. The owner asked for pushes straight to `main`.
@@ -14,7 +14,7 @@ Winter is finished. **Next up: spring** (see "What's next"). Read `docs/history.
 - Surprises are special because they are rare.
 
 ## What the owner cares about (these were all corrections at some point)
-1. **Clawd's look is sacred.** Official style: 16x12 orange block, two black eyes and nothing else on the face, stubby 4x4 arms, four legs, whole-pixel motion. No mouth, no blush, no tints, no long stretchy arms.
+1. **Clawd's look is sacred.** Official style: 16x12 orange block, two black eyes and nothing else on the face, stubby 4x4 arms, four legs, whole-pixel motion. No mouth, no tints, no long stretchy arms. No blush either, except around Clawdia (the owner asked for that one).
 2. **Rare means rare.** The first version had far too many events. When unsure, make it rarer.
 3. **No speech for bodily functions** (yawning, sneezing, shivering, freezing).
 4. **Dialogue is lowercase and dry, but keeps its punctuation:** "?" on questions, "..." on trailing off, a full stop otherwise. Humour: Linux ("I use Arch, btw."), GNU and Linus jokes, coding, memes, wholesome.
@@ -37,17 +37,22 @@ Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sha
 | File | What it holds |
 |---|---|
 | `js/core.js` | seeded random (`Rng`, `hash`, `h01`, `noise`), colours, `Spr` sprites, two pixel fonts, `F` (the software renderer: albedo + light id per pixel, then ambient, lamps and dithering) |
+| `js/season.js` | which season it is, melting, ground tiles and colours |
 | `js/clawd.js` | Clawd ported from clawd-400: `clawd(f, {view, eyes, la, ra, legs...})`, `HATS`, `ITEMS` he holds |
 | `js/scenery.js` | generators for trees, houses, props, `LANDMARK`s |
 | `js/critters.js` | animals (ASCII art) and townsfolk |
 | `js/sky.js` | time-of-day palettes (`KEYS`), moon, `Clouds`, `AURORAS`, real `CONST`ellations |
 | `js/world.js` | `BIOMES`, `NEXT` (which biome follows which), `MARKS`, `SIGNS`, `makeStyle(seed)`, chunk generation |
+| `js/places.js` | leaves, blossoms, meadow, hike, lookout, city: `KINDS`, spring `BIOMES`, `NEXT`, `MARKS` |
 | `js/scene.js` | paints a frame back to front, snowflakes, speech `Bubbles`; `W0` is the world state |
 | `js/clock.js` | the viewer's clock, Clawd's bedtime, the bitcoin price |
 | `js/acts.js` | `ACTS`: everything Clawd does; `Clw` is Clawd; `seated()` handles getting on and off things |
 | `js/events.js` | `TALK` (dialogue), `EV` (events), `GAP` (minutes before a repeat), `Dir` (decides what happens when) |
 | `js/audio.js` | `TRACKS`, music, sound effects |
 | `js/ui.js` | the bar, settings (`Cfg`), pause, tips, `VERBS`, `UNITS`, `CONTEXT` |
+| `js/spring.js` | rain, puddles, petals, pollen, raincoat and umbrella, spring animals and small talk |
+| `js/love.js` | Clawdia and `Crush` |
+| `js/train.js` | the station, the ride (`Train`), the sunset `Lookout` |
 | `js/main.js` | sizing, weather, the 30 fps loop, `window.road` console toys |
 
 Good to know:
@@ -68,7 +73,7 @@ Needs Playwright with Chromium. Serve the folder first: `python3 -m http.server 
 
 - `node dev/fuzz.js 1` (several seeds in parallel), `node dev/soak.js '["name", 3, {}, null]'`, also with `{"study":1}` (must report 0 stops and 0 bubbles) and `{"real":1}`
 - `node dev/bar.js` for the bar, `node dev/steps.js` for footstep sync, `node dev/ui.js` for the settings on a phone and a PC
-- `node dev/poke.js` for poking, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory
+- `node dev/poke.js` for poking, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory, `node dev/season.js` for the calendar in seven time zones and changing seasons by hand
 - All of them take another port: `PORT=8792 node dev/fuzz.js 1`. Each needs about a minute or less, so run a few side by side
 - `node dev/shots.js ... out.png`, then LOOK at the picture. Most visual bugs were only found that way.
 
@@ -80,17 +85,23 @@ Claude can't hear audio: measure what can be measured and say so.
 3. No model names in commits. The README's last line stays "Made by fugaiii with Claude Code".
 4. This repo is public: nothing private in it.
 
+## Seasons (winter and spring are finished)
+- `g` = how green: 0 deep winter, 1 full spring, in between melting snow and first flowers. **It belongs to a stretch of road** (`seg.g`), so one road can hold two seasons. `W0.g` is the smoothed value where he walks, `isSpring()` is `W0.g > .5`.
+- `Season` (`js/season.js`): "auto" follows the calendar, two weeks around the change, the south is six months off, guessed from the time zone (`Cfg.hemi` overrides it). `Cfg.season`: 0 auto, 1 winter, 2 spring. While summer and autumn aren't built, spring lasts until mid October.
+- **Snow is paint on top.** Colours from `SNOW` are remembered by `Spr.cover` and melted off by `melt()`. Always paint the real thing first and the snow second, and never use a `SNOW` colour for something that isn't snow.
+- `World.bend(x, {...})` cuts the road off beyond the screen and lays another one: a new season (new seed, he just keeps walking), the city for the train, the lookout for a sunset. Far layers change over later, beyond their own edge.
+- `SPRING_LOOK` (`js/places.js`) is what an old biome looks like in spring. `WINTERY` and `SPRINGY` (`js/spring.js`) say which events belong to one season. `TALK` lines take `s: 'w'` or `s: 's'`.
+- World names starting with a place visit it right away (`city-1`, `sakura-1`, `meadow-1`, `hike-1`, `lookout-1`, ...). `love` in the name makes him fall for Clawdia.
+
+**Decided by the owner on 23 December 2026, keep it this way:**
+- Picking a season by hand rolls a new seed. He doesn't jump, the new season comes towards him.
+- He jumps into about every third puddle. Frog raincoat or umbrella sometimes.
+- Pollen depends on the seed (`st.pollen`): mostly silent sneezes, a betrayed stare and rarely "i did not consent to this.". Very dramatic is rare, nothing at all is rare too. He can sneeze without stopping, and in town somebody says bless you or hands him a tissue.
+- Clawdia depends on the seed: `st.crush` (cold, shy, love) and `st.crushN` (how often she shows up). In love he looks at her without stopping, lingers, snaps back and blushes. Stumbling, sharing a bench and the peck are rare. Blushing only ever happens around her.
+- The lookout is rare, and he nearly always gets there just before sunset (`Lookout`).
+- A pink sheep is very rare (Minecraft).
+- The train is in every season: he's alone in the cabin, and it goes to the city (or from the city to the countryside).
+
 ## What's next
-- **Spring, agreed:** cherry blossoms, rain puddles to jump in, Clawd deeply offended by pollen.
-- **Seasons, decided by the owner:**
-  - A "Season" setting. The default is **auto: follows the real date**. The other option is **picking one yourself** (winter, spring, and later summer and autumn), and it stays on that.
-  - **Both hemispheres.** Auto has to be right in Australia and the rest of the south too, where the seasons are opposite: December is summer there, September is spring.
-  - **Seasons blend in slowly**, never overnight. Winter into spring: the snow melts bit by bit and the first few flowers poke through.
-- **Seasons, suggestions (not decided yet):**
-  - Blend over about two weeks around the change date, worked out from the date alone so everyone sees the same stage. A season picked by hand shows in full right away.
-  - Guess the hemisphere from the time zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`: Australia/*, Antarctica/*, Pacific/Auckland, America/Sao_Paulo, America/Argentina/*, Africa/Johannesburg and so on). No location permission needed. Add a north/south switch for wrong guesses.
-  - Change on 1 March, June, September and December. The south is the same table shifted by six months.
-  - Only offer seasons that exist. While summer and autumn aren't built, auto should fall back to the closest finished one.
-  - Keep the season out of the seed, so a world name gives the same road in every season. Read the date through `Clock.now()`, so tests can fake it with `Clock.fake`, and test dates in both hemispheres.
-  - Day length and sunrise (`KEYS`) should follow the season. A southern sky could get its own constellations, like the Southern Cross.
-- Winter is baked in at: `SNOW` caps inside nearly every generator in `scenery.js`, `ground()` and the flakes in `scene.js`, the short winter day in `KEYS`, `snowman`/`skate`/`slip` acts, winter hats, `VERBS`, `UNITS`, `SIGNS`, `TALK`, snow footsteps. A season object that those read from is probably the way in.
+- **Summer and autumn.** Add them to `Season.list`, `green()` needs a second axis then (green is only "how melted").
+- A southern sky could get its own constellations, like the Southern Cross.

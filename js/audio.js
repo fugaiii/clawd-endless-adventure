@@ -38,12 +38,17 @@ const Snd = {
   tone(f, len, v, o = {}) { if (!this.ok()) return; const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createOscillator(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + len); const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.a || .008)); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(g).connect(this.sg); s.start(t); s.stop(t + len + .05); },
   // real recorded snow, cut to one short crunch each: sfx/steps.wav holds 12 on snow then 6 on ice, one every .2s.
   // Clw.draw calls this on the exact frame a foot lands, so don't add any delay here
-  stepSound(hard, ice) {
+  // grass and stone borrow the same recordings: duller and slower for grass, shorter and brighter for stone
+  stepSound(hard, ice, on) {
     if (!this.ok()) return; const c = this.ctx, now = c.currentTime; if (now - (this.stepAt || 0) < .13) return; this.stepAt = now; this.foot = !this.foot;
     if (!this.steps) { this.hiss(1100, .8, .07, .04, { to: 700 }); return; }
     let k; do k = ice ? 12 + fl(Math.random() * 6) : fl(Math.random() * 12); while (k === this.stepK); this.stepK = k;
-    const s = c.createBufferSource(), g = c.createGain(), b = c.createBiquadFilter(); s.buffer = this.steps; s.playbackRate.value = (this.foot ? 1.03 : .95) + (Math.random() - .5) * .1; b.type = 'lowpass'; b.frequency.value = 2800 + Math.random() * 1500; g.gain.value = (hard ? .52 : .4) * (ice ? .7 : 1) * (this.foot ? 1 : .78) * (.85 + Math.random() * .3); s.connect(b).connect(g).connect(this.sg); s.start(now, k * .2, .19);
+    const s = c.createBufferSource(), g = c.createGain(), b = c.createBiquadFilter(); s.buffer = this.steps; s.playbackRate.value = (this.foot ? 1.03 : .95) + (Math.random() - .5) * .1; b.type = 'lowpass'; b.frequency.value = 2800 + Math.random() * 1500; g.gain.value = (hard ? .52 : .4) * (ice ? .7 : 1) * (this.foot ? 1 : .78) * (.85 + Math.random() * .3); if (on === 'grass') { s.playbackRate.value *= .78; b.frequency.value = 900 + Math.random() * 500; g.gain.value *= .75; } else if (on === 'stone') { s.playbackRate.value *= 1.3; b.frequency.value = 1700 + Math.random() * 600; g.gain.value *= .42; }
+    s.connect(b).connect(g).connect(this.sg); s.start(now, k * .2, on === 'stone' ? .07 : .19);
   },
+  rain(v) { if (!this.ctx) return; if (!this.rg) { if (v < .02) return; const c = this.ctx, w = c.createBufferSource(), h = c.createBiquadFilter(), l = c.createBiquadFilter(); w.buffer = this.noise; w.loop = true; h.type = 'highpass'; h.frequency.value = 700; l.type = 'lowpass'; l.frequency.value = 5200; this.rg = c.createGain(); this.rg.gain.value = 0; w.connect(h).connect(l).connect(this.rg).connect(this.sg); w.start(); } this.rg.gain.setTargetAtTime(document.hidden ? 0 : v * .05, this.ctx.currentTime, .8); },
+  clack() { this.hiss(900, 1.2, .03, .035); this.tone(130, .05, .035, { to: 80 }); },
+  splash(v = 1) { this.hiss(1500, .7, .2, .16 * v, { to: 500 }); this.tone(420, .12, .05 * v, { to: 180 }); },
   talk(p, n) { for (let i = 0; i < n; i++) this.tone((330 + Math.random() * 120) * p, .05, .03, { type: 'triangle', at: i * .065 }); },
   pop(p = 1) { this.tone(260 * p, .11, .1, { to: 620 * p }); }, key() { this.hiss(2600 + Math.random() * 1400, 4, .025, .045); }, crackle() { this.hiss(1200 + Math.random() * 2600, 6, .02 + Math.random() * .03, .1); },
   chime(o = 1) { [0, 4, 7, 12].forEach((n, i) => this.tone(660 * o * 2 ** (n / 12), .7, .035, { at: i * .07 })); }, thud(v = 1) { this.tone(120, .16, .22 * v, { to: 48 }); this.hiss(700, .7, .12, .12 * v); }, sneeze() { this.hiss(2400, .7, .22, .2, { to: 700 }); }, slip(v = 1) { this.tone(900, .5, .05 * v, { to: 190 }); },

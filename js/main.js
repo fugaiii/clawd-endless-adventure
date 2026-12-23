@@ -9,16 +9,16 @@ function resize() {
   const old = Clw.x; Clw.base = Clw.home = rnd(W * (port ? .4 : .36)); if (Clw.act !== 'storm' && Clw.act !== 'gone' && Clw.act !== 'back') { W0.cam += old - Clw.home; Clw.x = Clw.home; } Scene.fl = []; if (UI.paused) { Scene.draw(); particles(); ctx2d.putImageData(F.img, 0, 0); }   // (a resized canvas is empty, and nothing else draws while paused)
 }
 function loadWorld(name, keep) {
-  const w = W0.world = new World(name); W0.st = w.st; W0.cam = keep ? keep.cam : 0; W0.hour = keep ? keep.hour : w.st.hour; W0.extras = []; W0.actors = []; W0.prints = []; W0.fx = []; W0.auroraT = 0; W0.aurora = 0; W0.aurC = null; W0.timers = []; Sky.con = null; Clouds.snap = 1; Clouds.clear = 0; Sky.key = ''; UI.turn && UI.newTurn();
-  Bubbles.list = []; Object.assign(Clw, { hidden: 0, appt: null, lost: null, mode: null, annoy: 0, react: null, snow: 0, x: Clw.base, hat: keep ? keep.hat : w.st.hat }); Clw.start('walk'); Dir.reset(w, W0.cam); Snd.setOrder(w.seed); if (Clock.shouldSleep()) EV.bed(1);
+  const w = W0.world = new World(name); W0.st = w.st; W0.cam = keep ? keep.cam : 0; W0.hour = keep ? keep.hour : w.st.hour; W0.extras = []; W0.actors = []; W0.prints = []; W0.fx = []; W0.auroraT = 0; W0.aurora = 0; W0.aurC = null; W0.timers = []; W0.rain = 0; W0.wet = 0; Wear.kind = null; Wear.said = 0; Train.line = null; Crush.who = null; Crush.blush = 0; Clw.snz = null; Clw.tissue = 0; W0.g = w.val(W0.cam + Clw.base, 'g', 500); Sky.con = null; Clouds.snap = 1; Clouds.clear = 0; Sky.key = ''; UI.turn && UI.newTurn();
+  Bubbles.list = []; Object.assign(Clw, { hidden: 0, appt: null, lost: null, mode: null, annoy: 0, react: null, snow: 0, x: Clw.base, hat: keep ? keep.hat : W0.g > .5 ? w.st.hat2 : w.st.hat }); Clw.start('walk'); Dir.reset(w, W0.cam); Snd.setOrder(w.seed); if (Clock.shouldSleep()) EV.bed(1);
   const f = document.getElementById('world'); if (f) f.value = name; document.getElementById('fade').animate([{ opacity: 1 }, { opacity: 0 }], { duration: keep ? 0 : 900, easing: 'steps(9)' });
 }
 function weather(dt) {
   const t = W0.t, st = W0.st, w = W0.world, wx = Clw.wx, s = SNOWS[Cfg.snow][1], v = WINDS[Cfg.wind][1];
-  const sn = s ?? clamp(st.snow * (.35 + 1.35 * noise(t / 110, st.seed & 4095)), .06, 1.2); W0.snow += (sn - W0.snow) * Math.min(1, dt * .5);
+  const sn = s ?? clamp(st.snow * (.35 + 1.35 * noise(t / 110, st.seed & 4095)), .06, 1.2); W0.snow += (sn * (1 - smooth(.1, .75, W0.g)) - W0.snow) * Math.min(1, dt * .5); Rain.step(dt);
   const sign = Math.sign(st.wind) || -1, base = v === null ? st.wind * w.val(wx, 'wind', 300) * (.5 + .9 * noise(t / 60, 77)) : sign * v * .8; W0.wind += (base - W0.wind) * Math.min(1, dt * .6);
   W0.gustHold = (W0.gustHold || 0) - dt; const g = W0.gustHold > 0 ? sign * -1.1 * sign : 0, gn = Math.max(0, noise(t / 6.5, 91) - .58) * 2.2 * Math.abs(v === null ? w.val(wx, 'wind', 300) * .8 : v) * sign; W0.gust += ((W0.gustHold > 0 ? 1.1 : gn) - W0.gust) * Math.min(1, dt * 1.6);
-  W0.clouds += dt * (1.2 - W0.wind * 3); const ov = smooth(.5, 1.15, W0.snow); W0.over += (ov - W0.over) * Math.min(1, dt * .3);
+  W0.clouds += dt * (1.2 - W0.wind * 3); const ov = Math.max(smooth(.5, 1.15, W0.snow), smooth(.05, .5, W0.rain) * .95); W0.over += (ov - W0.over) * Math.min(1, dt * .3);
   W0.auroraT = Math.max(0, (W0.auroraT || 0) - dt); const au = Math.max(w.val(wx, 'aurora', 400), W0.auroraT > 0 ? 1 : 0); W0.aurora += (au - W0.aurora) * Math.min(1, dt * .25);
   if (W0.aurora > .02) { const k = W0.t / 75 + st.seed % 9, i = fl(k), cyc = [AURORAS[i % 9], AURORAS[(i * 4 + 3) % 9]], [a, b, q] = W0.aur && W0.auroraT > 0 ? [W0.aur, W0.aur2, clamp(1 - W0.auroraT / 90)] : W0.aurora > .4 || !W0.aurC ? [cyc[0], AURORAS[(i + 1) % 9], smooth(.5, 1, k - i)] : [null]; if (a) { const w = [0, 1].map(n => rgbOf(mixc(a[n], b[n], q))); W0.aurC = W0.aurC ? W0.aurC.map((c, n) => c.map((v, m) => v + (w[n][m] - v) * Math.min(1, dt * .8))) : w; } } else W0.aurC = null;
   Clouds.step(dt, st.seed);
@@ -35,12 +35,12 @@ function frame(now) {
   requestAnimationFrame(frame); if (UI.paused) { Clw.cool((now - last) / 1000); last = now; return; } if (now - last < 1000 / 30 - 5) return; const real = Math.min(36000, (now - last) / 1000 || .033); last = now; tick(real); }
 function tick(real) {
   const dt = Math.min(.1, real);
-  W0.t += dt; W0.dt = dt; clock(real); if (W0.timers.length) { const due = W0.timers.filter(q => q[0] <= W0.t); if (due.length) { W0.timers = W0.timers.filter(q => q[0] > W0.t); for (const q of due) q[1](); } } weather(dt); W0.P = paletteAt(W0.hour, W0.st, W0.over); Dir.luck = LUCKS[Cfg.luck][1]; Dir.step(dt); Clw.cool(real); Clw.step(dt);
+  W0.t += dt; W0.dt = dt; clock(real); if (W0.timers.length) { const due = W0.timers.filter(q => q[0] <= W0.t); if (due.length) { W0.timers = W0.timers.filter(q => q[0] > W0.t); for (const q of due) q[1](); } } weather(dt); W0.g += (W0.world.val(Clw.wx, 'g', 500) - W0.g) * Math.min(1, dt * .4); W0.P = paletteAt(W0.hour, W0.st, W0.over, W0.g); Dir.luck = LUCKS[Cfg.luck][1]; Dir.step(dt); Clw.cool(real); Clw.step(dt); springStep(dt);
   pan(dt); const before = fl(W0.cam); W0.cam += W0.speed * dt; const moved = (fl(W0.cam) - before) / dt;
   for (const a of W0.actors) a.step && a.step(dt); W0.actors = W0.actors.filter(a => !a.dead && (a.layer || a.keep || a.x - W0.cam > -90)); W0.extras = W0.extras.filter(o => o.x - W0.cam > -110);
   for (const p of W0.fx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } W0.fx = W0.fx.filter(p => p.t < p.life);
   if (W0.prints.length > 40 && R0.ok(dt)) W0.prints = W0.prints.filter(p => W0.t - p.t < p.life);
-  Bubbles.step(dt); W0.glitch = Math.max(0, W0.glitch - dt); W0.shake = Math.max(0, W0.shake - dt); Scene.flakeStep(dt, moved);
+  Bubbles.step(dt); W0.glitch = Math.max(0, W0.glitch - dt); W0.shake = Math.max(0, W0.shake - dt); Scene.flakeStep(dt, moved); Air.step(dt, moved);
   Scene.draw(); particles();
   ctx2d.putImageData(F.img, W0.shake > 0 ? (fl(W0.t * 25) % 2 ? 1 : -1) : 0, 0); UI.tick(real); Snd.windStep();
 }
@@ -57,7 +57,7 @@ addEventListener('resize', () => { if (document.activeElement === document.getEl
 const hashName = () => { try { return cleanName(decodeURIComponent(location.hash.slice(1))); } catch (e) { return ''; } };
 addEventListener('hashchange', () => { const n = hashName(); if (n && n !== W0.world.name) loadWorld(n); });
 // a hidden tab draws no frames: don't leave the wind howling or the music muffled in there
-document.addEventListener('visibilitychange', () => { if (document.hidden && Snd.ctx) { Snd.wg.gain.setTargetAtTime(0, Snd.ctx.currentTime, .6); Snd.muffle(false); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && Snd.ctx) { Snd.wg.gain.setTargetAtTime(0, Snd.ctx.currentTime, .6); if (Snd.rg) Snd.rg.gain.setTargetAtTime(0, Snd.ctx.currentTime, .6); Snd.muffle(false); } });
 // console toys: road.play('sleigh'), road.hour(7), road.go(3000), road.events
 window.road = { step: s => { for (let i = 0; i < s * 30; i++) tick(1 / 30); }, play: k => EV[k] ? (Dir.run(k), k) : Object.keys(EV), get events() { return Object.keys(EV); }, hour: h => W0.hour = h, go: d => { W0.cam += d; }, world: n => loadWorld(cleanName(n)), state: W0, clawd: Clw };
 function boot(d) { resize(); Btc.load(); UI.init(); loadWorld(d && d.name ? d.name : hashName() || randomName(), d && d.name ? d : null); window.claude?.hot?.snapshot?.(() => ({ name: W0.world.name, cam: W0.cam, hour: W0.hour, hat: Clw.hat || (Clw.lost && Clw.lost.hat) || W0.st.hat })); requestAnimationFrame(t => { last = t - 34; frame(t); }); }

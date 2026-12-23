@@ -577,6 +577,128 @@ const ART = {
     .11222222222211.
     ..222222222222..
     ..1.1..11..1.1..`],
+  // ---- spring
+  hedgehog: [`
+    ....2222.....
+    ..22122122...
+    .2212212212..
+    221221221111.
+    212212211K11K
+    .2212211111..
+    ...3..3.3....`, `
+    ....2222.....
+    ..22122122...
+    .2212212212..
+    221221221111.
+    212212211K11K
+    .2212211111..
+    ..3..3...3...`],
+  hedgehogBall: [`
+    ....2222.....
+    ..22122122...
+    .2212212212..
+    .2122122122..
+    .2212212212..
+    ..22122122...
+    ....2222.....`],
+  frog: [`
+    ......EE..
+    .....EWKE.
+    ..EEEEEEEE
+    .EEEEEEEEe
+    EEeEEEEee.
+    eEeee.eEe.`, `
+    .......EE..
+    ......EWKE.
+    ...EEEEEEEE
+    ..EEEEEEEEe
+    .EEEeeee.ee
+    ee.........`],
+  lamb: [`
+    ...11111..k
+    .1111111kkk.
+    111211121kWk
+    112111211kkk
+    .21112112...
+    ..k.k..k.k..
+    ..k.k..k.k..`, `
+    ...11111..k
+    .1111111kkk.
+    111211121kWk
+    112111211kkk
+    .21112112...
+    .k..k.k..k..
+    .k..k.k..k..`],
+  snail: [`
+    ...QQQ....1.1
+    ..QqqqQ...1.1
+    .QqQQqqQ..11.
+    .QqqqQqQ.111.
+    .QQqqqQQ111..
+    11111111111..`, `
+    ...QQQ....1.1
+    ..QqqqQ...1.1
+    .QqQQqqQ..11.
+    .QqqqQqQ.111.
+    .QQqqqQQ111..
+    .1111111111..`],
+  manul: [`
+    ............1....1..
+    ............11..11..
+    ..11111111.11111111.
+    .1121121121111221111
+    11211211211W1KW1KW1.
+    112112112111WWrrWW..
+    1121121121111WWWW1..
+    .11211211211111111..
+    22.1111111111111111.
+    222.33.333..33.333..`],
+  mum: [`
+    ........EEE.
+    ........EKEFF
+    ........WWW..
+    ..1111111QQ..
+    .1122221QQQ..
+    ..11111111...`],
+  duckling: [`
+    ..YY.
+    ..YKF
+    YYYY.
+    .YYY.`],
+  pigeon: [`
+    .....11.
+    .....1K1
+    .....3E.
+    ..1111P.
+    21112211
+    ..11111.
+    ...r.r..`, `
+    ......11.
+    ......1K1
+    .....3E..
+    ..1111P.
+    21112211
+    ..11111.
+    ..r...r.`],
+  pigeonPeck: [`
+    ........
+    ........
+    ..1111..
+    2111221E
+    ..11111P
+    ...r.r11
+    .......K`],
+  pigeonFly: [`
+    ..22.....
+    ..122..1.
+    ...122P1K
+    2.111111.
+    ...111...`, `
+    .......1.
+    ......P1K
+    2.111111.
+    ..1221...
+    .122.....`],
 };
 const BEAR = `
   ................nnnnnnnnnn..............
@@ -599,10 +721,11 @@ const CR = {};
 const COATS = {
   bunny: { 1: '#cbb193', 2: '#a3866a' }, goat: { W: '#efe3d0', w: '#cdbda5' },
   fox: { 1: '#c8502a' }, panda: { 1: '#c0502c', 2: '#7a2e20' }, monkey: { f: '#b9ab98', e: '#8f8272', P: '#dc8272' }, yeti: { a: '#8fb0d8' }, moose: { 1: '#5e4032', 2: '#76533f', 3: '#9a7c62' }, wolf: { 1: '#7b8399', 2: '#5d6478', 3: '#dfe3ee' },
+  hedgehog: { 1: '#d8b48c', 2: '#7a5a48', 3: '#5a4038' }, lamb: { 1: '#fbf4e8', 2: '#e2d6c0' }, snail: { 1: '#e8c88a' }, manul: { 1: '#a89a8a', 2: '#7d7064', 3: '#8f8274' }, mum: { 1: '#a8876a', 2: '#7d6350' }, pigeon: { 1: '#9aa3bc', 2: '#6d7690', 3: '#7ab098' },
   dog: { 1: '#d99a52' }, sheep: { 1: '#f1e6d2', 2: '#d2c1a4' }, mouse: { 1: '#a39cab' }, crab: { 1: '#e2492f', 2: '#a92e2a' },
 };
 for (const k in ART) { const m = COATS[Object.keys(COATS).find(q => k.startsWith(q))]; CR[k] = ART[k].map(a => sprOf(a, { map: m || {} })); }
-CR.snowfox = ART.fox.map(a => sprOf(a, { map: { 1: '#e6ecf7', W: '#ffffff', k: '#8f9bb8' } })); CR.blacksheep = ART.sheep.map(a => sprOf(a, { map: { 1: '#4a4450', 2: '#363240' } }));
+CR.snowfox = ART.fox.map(a => sprOf(a, { map: { 1: '#e6ecf7', W: '#ffffff', k: '#8f9bb8' } })); CR.pinksheep = ART.sheep.map(a => sprOf(a, { map: { 1: '#ffb3cf', 2: '#ee8bb2' } })); CR.blacksheep = ART.sheep.map(a => sprOf(a, { map: { 1: '#4a4450', 2: '#363240' } }));
 
 // bundled-up townsfolk, about 24 tall. opts can pin a look for the regulars
 function villager(r, o = {}) {

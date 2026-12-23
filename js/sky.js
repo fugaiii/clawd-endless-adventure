@@ -17,8 +17,8 @@ const KEYS = [
 ];
 const rgbOf = c => { c = C(c); return [c & 255, c >> 8 & 255, c >> 16 & 255]; };
 const packA = a => pack(clamp(rnd(a[0]), 0, 255), clamp(rnd(a[1]), 0, 255), clamp(rnd(a[2]), 0, 255));
-function paletteAt(h, st, over) {
-  h = mod(h, 24); let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
+function paletteAt(h, st, over, g = 0) {
+  h = mod(Season.warp(mod(h, 24), g), 24); let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
   const A = KEYS[i], B = KEYS[i + 1], t = smooth(A[0], B[0], h), P = { h };
   const m = k => mixc(A[k], B[k], t), night = lerp(A[9], B[9], t);
   const tn = c => mixc(c, st.nightTint, night * .3);     // each world leans its nights a slightly different colour
@@ -26,6 +26,7 @@ function paletteAt(h, st, over) {
   P.top = ov(tn(m(1))); P.mid = ov(tn(m(2))); P.hor = ov(tn(m(3))); P.mtL = ov(tn(m(4))); P.mtS = ov(tn(m(5))); P.hill = tn(m(6));
   P.stars = night * (1 - over * .8); P.lamp = lerp(A[10], B[10], t); P.night = night;
   const a = A[7].map((v, k) => lerp(v, B[7][k], t) * (1 - over * .06)), hz = rgbOf(ov(m(8)));
+  if (g > 0) { const gr = packA([118 * a[0], 158 * a[1], 104 * a[2]]); P.hill = mixc(P.hill, gr, .5 * g); P.mtS = mixc(P.mtS, gr, .16 * g); P.mtL = mixc(P.mtL, gr, .1 * g); P.leaf = packA([150 * a[0], 190 * a[1], 116 * a[2]]); }
   P.a = a; P.haze = ov(m(8)); P.over = over;
   P.amb = [null, [...a, ...hz, .0, 1], [a[0] * .92, a[1] * .94, a[2], ...hz, .34, .7], [a[0], a[1], a[2], ...hz, .5, .5]];
   P.alt = st.altLight; P.iceF = mixc(P.mid, packA([190 * a[0], 215 * a[1], 240 * a[2]]), .55); P.iceHi = mixc(P.iceF, '#ffffff', .35);
@@ -34,6 +35,7 @@ function paletteAt(h, st, over) {
   P.mt = [0, mixc(P.mtL, P.hor, .18), mixc(P.mtS, P.hor, .18), mixc(P.snowF, P.hor, .22), mixc(P.mtL, P.hor, .1), mixc(P.mtS, P.hor, .62)];
   P.mt2 = [0, mixc(P.mtS, P.hill, .25), mixc(P.mtS, P.hill, .62), mixc(P.snowF, P.mtS, .35), mixc(P.mtL, P.mtS, .6), mixc(P.hill, P.hor, .45)];
   P.tl = [0, mixc(P.hill, P.haze, .12), mixc(P.hill, P.snowF, .34), mixc(P.hill, P.haze, .45), mixc(P.hill, P.snowF, .62)];
+  if (g > 0) { P.tl[2] = mixc(P.tl[2], mixc(P.hill, P.leaf, .5), g); P.tl[3] = mixc(P.tl[3], mixc(P.hill, P.haze, .4), g); P.tl[4] = mixc(P.tl[4], mixc(P.hill, P.leaf, .7), g); }
   P.cl = [0, mixc(mixc(P.snowF, P.hor, .45), P.mid, .18 + night * .46), mixc(mixc(P.mid, P.hor, .5), P.snowF, .05 + .14 * (1 - night)), mixc(mixc(P.snowF, P.hor, .22), P.mid, .06 + night * .44)];
   GLASS = [mixc('#5f7698', P.hor, .25), mixc('#a9c2dc', P.hor, .3)];
   return P;
@@ -44,7 +46,7 @@ const Sky = {
   buf: null, at: -99, key: '',
   body(P) { // where the moon and the sun are
     const { W, GY } = F, u = mod(P.h - 16.5, 24) / 15.5, v = (P.h - 7) / 9.6;
-    const arc = (q, lo, hi, k) => ({ x: W * (.95 - .9 * q), y: GY * lerp(lo, hi, Math.sin(Math.PI * clamp(q))), q, k }), low = Math.max(.7, 1 - 26 / GY);   // the sun goes down behind the trees, and fades at the very edge
+    const arc = (q, lo, hi, k) => ({ x: W * (.95 - (lo > .67 ? .67 : .9) * q), y: GY * lerp(lo, hi, Math.sin(Math.PI * clamp(q))), q, k }), low = Math.max(.7, 1 - 26 / GY);   // the sun goes down behind the trees, and fades at the very edge
     return { moon: u >= 0 && u <= 1 ? arc(u, .66, .24, 1) : null, sun: v >= -.05 && v <= 1.05 ? arc(v, low, .22, smooth(-.05, .04, v) * (1 - smooth(.96, 1.05, v))) : null };
   },
   draw(P, st, t) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Clawd's endless adventure</title>
-<meta name="claude:search" content="A cozy, endless pixel-art walk: Clawd, the little orange Claude Code mascot, strolls along a snowy road through villages, pine forests, frozen lakes and mountain passes. Every visit rolls a new random world with its own houses, trees, weather and hat. Lo-fi music, a slow day and night cycle or your real clock, a study mode, naps, jokes, animals along the road and rare surprises. An ambient study companion or screensaver, watched rather than played.">
+<meta name="claude:search" content="A cozy, endless pixel-art walk: Clawd, the little orange Claude Code mascot, strolls along a road through villages, forests, lakes, mountains, flower meadows, cherry groves and a city. The season follows your calendar, north or south: snow in winter, blossoms, rain and puddles in spring. Every visit rolls a new random world with its own houses, trees, weather and hat. Lo-fi music, a slow day and night cycle or your real clock, a study mode, naps, train rides, jokes, animals and rare surprises. An ambient study companion or screensaver, watched rather than played.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e24">
 <style>
@@ -54,6 +54,7 @@ h1{font-size:22px;font-weight:400;line-height:1.2;margin:0}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;flex-wrap:wrap}
 .head span,#stats,#credit{color:var(--dim);font-size:14px}
 .row{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:12px;min-height:44px}
+.row[hidden]{display:none}.st button{flex:none}.ctl>.st{flex:0 1 auto;max-width:100%}.ctl>.st output{width:200px}
 .row>label,.row>span{color:var(--ink)}
 .ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 button.b,.st button{font:inherit;color:var(--ink);background:#3a3936;border:0;border-radius:5px;min-height:36px;padding:4px 12px;cursor:pointer}
@@ -77,7 +78,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radiu
 </style>
 </head>
 <body>
-<canvas id="road" role="img" aria-label="Clawd, a small orange pixel creature, walking along a snowy road"></canvas>
+<canvas id="road" role="img" aria-label="Clawd, a small orange pixel creature, walking along an endless road"></canvas>
 <div id="vig"></div><div id="fade"></div>
 <div id="hud">
   <div id="panelwrap"><div id="panel" inert><div id="in">
@@ -85,13 +86,15 @@ input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radiu
     <div class="row"><span id="l-study">Study mode</span><div class="ctl"><button class="sw" type="button" role="switch" id="w-study" aria-labelledby="l-study"></button><span class="hint">he just walks. no stops, signs or chatting</span></div></div>
     <div class="row"><span id="l-real">Real clock</span><div class="ctl"><button class="sw" type="button" role="switch" id="w-real" aria-labelledby="l-real"></button><span class="hint">matches your time. he sleeps at night</span></div></div>
     <form class="row" id="f-world"><label for="world">World</label><div class="ctl"><input type="text" id="world" autocomplete="off" spellcheck="false" maxlength="40"><button class="b" type="submit">go</button><button class="b" type="button" id="new">new</button><button class="b" type="button" id="keep">keep</button></div></form>
+    <div class="row"><span id="l-season">Season</span><div class="ctl"><div class="st" id="s-season" role="group" aria-labelledby="l-season"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div><span class="hint" id="season-hint"></span></div></div>
+    <div class="row" id="row-hemi"><span id="l-hemi">Hemisphere</span><div class="st" id="s-hemi" role="group" aria-labelledby="l-hemi"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
     <div class="row" id="row-time"><label for="r-time">Time of day</label><div class="ctl"><input type="range" id="r-time" min="0" max="23.98" step="0.02"><span id="clock">20:00</span></div></div>
     <div class="row" id="row-day"><span id="l-day">A day lasts</span><div class="st" id="s-day" role="group" aria-labelledby="l-day"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
     <div class="row"><span id="l-snow">Snowfall</span><div class="st" id="s-snow" role="group" aria-labelledby="l-snow"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
     <div class="row"><span id="l-wind">Wind</span><div class="st" id="s-wind" role="group" aria-labelledby="l-wind"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
     <div class="row"><span id="l-luck">Surprises</span><div class="st" id="s-luck" role="group" aria-labelledby="l-luck"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
     <div class="row"><label for="r-music">Music</label><div class="ctl"><input type="range" id="r-music" min="0" max="10" step="1"><span id="track"></span><button class="b" type="button" id="skip">skip</button></div></div>
-    <div class="row"><label for="r-sfx">Snow sounds</label><div class="ctl"><input type="range" id="r-sfx" min="0" max="10" step="1"></div></div>
+    <div class="row"><label for="r-sfx">Sounds</label><div class="ctl"><input type="range" id="r-sfx" min="0" max="10" step="1"></div></div>
     <div class="row"><span id="l-btc">Bitcoin sign</span><div class="st" id="s-btc" role="group" aria-labelledby="l-btc"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
     <div class="row"><span id="l-bar">This bar</span><div class="st" id="s-bar" role="group" aria-labelledby="l-bar"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
     <div class="row"><span>Extras</span><div class="ctl"><button class="b" type="button" id="hat">swap his hat</button><button class="b" type="button" id="full">full screen</button></div></div>
@@ -103,17 +106,22 @@ input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radiu
 </div>
 <div id="pz" role="dialog" aria-modal="true" aria-labelledby="pzt" hidden><div id="pzb"><canvas id="pzc" width="34" height="35" aria-hidden="true"></canvas><p id="pzt">Ready to go on?</p><button id="yes" type="button">Yes</button></div></div>
 <script src="js/core.js"></script>
+<script src="js/season.js"></script>
 <script src="js/clawd.js"></script>
 <script src="js/scenery.js"></script>
 <script src="js/critters.js"></script>
 <script src="js/sky.js"></script>
 <script src="js/world.js"></script>
+<script src="js/places.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/acts.js"></script>
 <script src="js/events.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/spring.js"></script>
+<script src="js/love.js"></script>
+<script src="js/train.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
