@@ -19,7 +19,7 @@ const newCv = () => new Spr(96, 80, 48, 71);   // anchor = between his feet
 function clawd(f, o = {}) {
   const { x = BXY[0], y = BXY[1], w = 16, h = 12, eyes = 'normal', eyesR, look = 0, lookv = 0, la = 'side', ra = 'side', legs = [0, 0, 0, 0],
     dx: ldx = [0, 0, 0, 0], legH = 3, view = 'front', top = false, tilt = 0, body = 'O', shade = 'o' } = o;
-  const info = { x, y, w, h, hx: x + w / 2, top: y, view, shade };
+  const info = { x, y, w, h, hx: x + w / 2, top: y, view, shade, legs };
   const mapE = { K: 'K' };
   if (view !== 'front' && view !== 'back') return turned();
   [0, 4, w - 6, w - 2].forEach((l, i) => { const n = legH - legs[i]; if (n > 0) f.rect(x + l + ldx[i], y + h, 2, n, body); });

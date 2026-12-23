@@ -1,0 +1,78 @@
+# Clawd's endless adventure: project memory
+
+A cozy, endless pixel-art walk. Clawd (the orange Claude Code mascot) strolls along a road and you watch, mostly while studying.
+Winter is finished. **Next up: spring** (see "What's next"). Read `docs/history.md` for the full story, every bug and every request.
+
+- **Live:** https://fugaiii.github.io/clawd-endless-adventure/ (GitHub Pages, deploys from `main`, about a minute after a push)
+- **Repo:** fugaiii/clawd-endless-adventure. The owner asked for pushes straight to `main`.
+- **Second copy:** a claude.ai artifact titled "Clawd's snowy road", owned by the same person. Find it by title in their artifact list. Both copies get every update (see "Shipping").
+
+## The idea
+- Watched, not played. It has to be something you can study next to for hours: calm, slow, never annoying.
+- Every open rolls a new random world. A world is just a name (`snowy-otter-42`), and `#name` in the link brings it back.
+- Minecraft-like biomes that fade into each other. Houses, trees, weather, palette, hat and mood all come from the seed.
+- Surprises are special because they are rare.
+
+## What the owner cares about (these were all corrections at some point)
+1. **Clawd's look is sacred.** Official style: 16x12 orange block, two black eyes and nothing else on the face, stubby 4x4 arms, four legs, whole-pixel motion. No mouth, no blush, no tints, no long stretchy arms.
+2. **Rare means rare.** The first version had far too many events. When unsure, make it rarer.
+3. **No speech for bodily functions** (yawning, sneezing, shivering, freezing).
+4. **Dialogue is lowercase and dry, but keeps its punctuation:** "?" on questions, "..." on trailing off, a full stop otherwise. Humour: Linux ("I use Arch, btw."), GNU and Linus jokes, coding, memes, wholesome.
+5. **Hats need volume**: wider than his head, three tones, a thick brim, a shadow on his forehead. The blue knit one is traced from the official art, leave it alone.
+6. **Clawdia** (pink) is VERY rare and background only. World name `clawdia` shows her quickly.
+7. **Naps fit the place:** logs in woods, benches near people, an inn in town where we wait outside. A blanket only sometimes.
+8. **Nothing stands in his lane.** He walks at `by` 9, `z` 5. Things he passes need a smaller `by` and `z`, or he walks through them.
+9. **The bar looks like Claude Code's status line** and must never change size while you watch.
+10. **Study mode is absolute:** no stopping, no signs, no talking.
+11. **Sound must match the picture.** Footsteps play when a drawn foot lands (`Clw.draw`), short and soft, no delay. Synthetic steps sounded like a robot.
+12. PC is the main screen, but they often watch on an Android phone. Check both.
+
+## How it works
+Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sharing globals, loaded in this order:
+
+| File | What it holds |
+|---|---|
+| `js/core.js` | seeded random (`Rng`, `hash`, `h01`, `noise`), colours, `Spr` sprites, two pixel fonts, `F` (the software renderer: albedo + light id per pixel, then ambient, lamps and dithering) |
+| `js/clawd.js` | Clawd ported from clawd-400: `clawd(f, {view, eyes, la, ra, legs...})`, `HATS`, `ITEMS` he holds |
+| `js/scenery.js` | generators for trees, houses, props, `LANDMARK`s |
+| `js/critters.js` | animals (ASCII art) and townsfolk |
+| `js/sky.js` | time-of-day palettes (`KEYS`), moon, `Clouds`, `AURORAS`, real `CONST`ellations |
+| `js/world.js` | `BIOMES`, `NEXT` (which biome follows which), `MARKS`, `SIGNS`, `makeStyle(seed)`, chunk generation |
+| `js/scene.js` | paints a frame back to front, snowflakes, speech `Bubbles`; `W0` is the world state |
+| `js/clock.js` | the viewer's clock, Clawd's bedtime, the bitcoin price |
+| `js/acts.js` | `ACTS`: everything Clawd does; `Clw` is Clawd; `seated()` handles getting on and off things |
+| `js/events.js` | `TALK` (dialogue), `EV` (events), `GAP` (minutes before a repeat), `Dir` (decides what happens when) |
+| `js/audio.js` | `TRACKS`, music, sound effects |
+| `js/ui.js` | the bar, settings (`Cfg`), pause, tips, `VERBS`, `UNITS`, `CONTEXT` |
+| `js/main.js` | sizing, weather, the 30 fps loop, `window.road` console toys |
+
+Good to know:
+- Pixel alpha is a material: 255 lit, 254 always glows, 253 window, 252 paper lantern.
+- Actor layers: `sky` is behind the clouds, `air` in front of them, `far` behind the trees, none = on the road.
+- Use `later(seconds, fn)`, never `setTimeout`, in events. It respects pausing and world changes.
+- `Clouds.force = 'cumulus'`, `road.play('sleigh')`, `road.hour(7)`, `road.step(60)` in the browser console help while testing.
+- Special world names: anything containing `bamboo` starts in the bamboo valley, `clawdia` brings Clawdia.
+- Changing the order or number of random calls in `makeStyle` changes everybody's saved worlds. Append, don't insert.
+- Settings live in localStorage under `clawd-road`. Old values must still load.
+
+**To add a biome:** sprites in `scenery.js`, a `case` in `World.make`, an entry in `BIOMES`, `MARKS` and `NEXT`, a seat in `SEAT` (`events.js`), optional critters, dialogue (`b: 'name'`) and events.
+
+## Testing (do this before shipping, the owner asked for thorough testing)
+Needs Playwright with Chromium. Serve the folder first: `python3 -m http.server 8791`
+
+- `node dev/fuzz.js 1` (several seeds in parallel), `node dev/soak.js '["name", 3, {}, null]'`, also with `{"study":1}` (must report 0 stops and 0 bubbles) and `{"real":1}`
+- `node dev/bar.js` for the bar, `node dev/steps.js` for footstep sync
+- `node dev/shots.js ... out.png`, then LOOK at the picture. Most visual bugs were only found that way.
+
+Claude can't hear audio: measure what can be measured and say so.
+
+## Shipping
+1. Commit and push to `main`, wait for Pages, then compare the live files.
+2. Update the artifact with the same files (`index.html`, `CREDITS.txt`, `js/`, `sfx/`, `music/`, `font/`). It declares one capability, `sample` with web search, for the live bitcoin sign. Only changed files need sending. On GitHub Pages the price comes from Coinbase instead.
+3. No model names in commits. The README's last line stays "Made by fugaiii with Claude Code".
+4. This repo is public: nothing private in it.
+
+## What's next
+- **Spring, agreed:** cherry blossoms, rain puddles to jump in, Clawd deeply offended by pollen.
+- **Still to ask the owner:** does the season change by itself (by date?), by a setting, or per world? Do saved winter worlds stay winter?
+- Winter is baked in at: `SNOW` caps inside nearly every generator in `scenery.js`, `ground()` and the flakes in `scene.js`, the short winter day in `KEYS`, `snowman`/`skate`/`slip` acts, winter hats, `VERBS`, `UNITS`, `SIGNS`, `TALK`, snow footsteps. A season object that those read from is probably the way in.
