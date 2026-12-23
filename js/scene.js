@@ -13,6 +13,7 @@ const Scene = {
     Sky.draw(P, st, t); Sky.aurora(P, st, t, W0.aurora);
     for (const a of W0.actors) if (a.layer === 'sky') a.draw(a);
     Sky.stars9(P, t, W0.dt || .033); Clouds.draw(P);
+    for (const a of W0.actors) if (a.layer === 'air') a.draw(a);   // things that fly below the clouds
     { this.each('mtA', 128, .04, (s, i, c) => F.blitIdx(s, fl(i * 128 - fl(c)), GY, P.mt)); this.each('mtB', 128, .09, (s, i, c) => F.blitIdx(s, fl(i * 128 - fl(c)), GY, P.mt2)); }
     this.each('hill', 128, .2, (s, i, c) => F.blitIdx(s, fl(i * 128 - fl(c)), GY + 1, P.tl));
     for (const a of W0.actors) if (a.layer === 'far') a.draw(a);
@@ -49,7 +50,7 @@ const Scene = {
     if (o.fire) this.fire(x, y - 4);
     if (o.clock) this.clock(x + o.clock[0], y + o.clock[1]);
     if (o.beam && P.lamp > .1) this.beam(x + o.beam[0], y + o.beam[1]);
-    if (o.spring) this.spring(x, y);
+    if (o.spring) this.spring(x, y); if (o.onsen) this.onsen(x, y);
     if (o.zzz) this.zzz(x + o.zzz[0], y + o.zzz[1], t * .5);
     if (o.globe) for (let i = 0; i < 26; i++) { const a = h01(i, 3) * 50 - 25, yy = mod(h01(i, 4) * 44 + t * (4 + h01(i, 5) * 4), 44) - 22; if (a * a + yy * yy < 25 * 25) F.put(x + a + Math.sin(t + i), y - 38 + yy, '#fff', 0); }
     if (o.portal) for (let yy = -54; yy < 0; yy++) for (let xx = -14; xx < 15; xx++) { const top = -36; if (yy < top && xx * xx + (yy - top) ** 2 > 15 * 15) continue; const v = noise(xx / 5 + t * .6, 7) + noise(yy / 6 - t * 1.1 + noise(xx / 4, 5) * 2, 8) + (bay(xx & 3, yy & 3) - .5) * .3; F.put(x + xx, y + yy, o.portal[v < .7 ? 3 : v < 1.05 ? 2 : v < 1.4 ? 1 : 0], 0); }
@@ -63,7 +64,11 @@ const Scene = {
   zzz(x, y, t) { for (let i = 0; i < 3; i++) { const p = mod(t * .55 + i / 3, 1); if (p < .06 || p > .95) continue; const a = rowsOf(ITEMS[p < .4 ? 'z' : 'z2']), xx = fl(x + p * 11 + Math.sin(p * 9) * 1.5), yy = fl(y - p * 20); a.forEach((r, j) => { for (let k = 0; k < r.length; k++) if (r[k] === 'B') F.put(xx + k, yy + j, 'B', 0); }); } },
   clock(x, y) { const h = W0.hour, a = h / 12 * TAU - Math.PI / 2, m = h % 1 * TAU - Math.PI / 2; for (let i = 0; i < 6; i++) F.put(x + Math.cos(m) * i, y + Math.sin(m) * i, '#23202e', 0); for (let i = 0; i < 4; i++) F.put(x + Math.cos(a) * i, y + Math.sin(a) * i, '#23202e', 0); },
   beam(x, y) { const a = W0.t * .5, d = Math.cos(a), len = 150 * Math.abs(d); if (Math.sin(a) < -.2) return; const s = Math.sign(d); for (let i = 6; i < len; i++) { const hw = i * .07 + 1; for (let j = -hw; j <= hw; j++) { const xx = fl(x + s * i), yy = fl(y + j + i * .02); if (xx < 0 || xx >= F.W || yy < 0 || yy >= F.GY) continue; if (bay(xx, yy) < .5 * (1 - i / len) * W0.P.lamp) { const k = yy * F.W + xx; F.col[k] = mixc(F.col[k] | 0xff000000, '#fff0b8', .5); } } } },
-  spring(x, y) { const t = W0.t, b = fl(Math.sin(t * .8) + .5); const s = CR.capy[0]; F.blit(s, x - 14, y - 9 + b, 1, { maxY: y - 8 }); F.blit(s, x + 12, y - 7 - b, 1, { flip: 1, maxY: y - 6 }); F.rect(x - 18, y - 15 + b, 3, 2, '#f08a32', 1); F.put(x - 17, y - 16 + b, '#3a7c46', 1); for (let i = 0; i < 9; i++) { const p = mod(t * .16 + i / 9, 1), xx = fl(x - 34 + i * 8 + Math.sin(p * 6 + i) * 3 + W0.wind * p * 14), yy = fl(y - 12 - p * 26); if (p < .9) { const c = mixc(W0.P.smoke, W0.P.mid, p * .7); F.rect(xx, yy, 3, 1, c, 0); F.rect(xx + 1, yy - 1, 1, 3, c, 0); } } },
+  spring(x, y) { const t = W0.t, b = fl(Math.sin(t * .8) + .5); const s = CR.capy[0]; F.blit(s, x - 14, y - 9 + b, 1, { maxY: y - 8 }); F.blit(s, x + 12, y - 7 - b, 1, { flip: 1, maxY: y - 6 }); F.rect(x - 18, y - 15 + b, 3, 2, '#f08a32', 1); F.put(x - 17, y - 16 + b, '#3a7c46', 1); this.steam(x, y); },
+  steam(x, y) { const t = W0.t; for (let i = 0; i < 9; i++) { const p = mod(t * .16 + i / 9, 1), xx = fl(x - 34 + i * 8 + Math.sin(p * 6 + i) * 3 + W0.wind * p * 14), yy = fl(y - 12 - p * 26); if (p < .9) { const c = mixc(W0.P.smoke, W0.P.mid, p * .7); F.rect(xx, yy, 3, 1, c, 0); F.rect(xx + 1, yy - 1, 1, 3, c, 0); } } },
+  onsen(x, y) { // three snow monkeys, towels on heads, fully relaxed
+    const t = W0.t, m = CR.monkey[0]; [[-18, -8, 0], [0, -11, 1.3], [17, -7, 2.6]].forEach(([dx, dy, p], i) => { const b = fl(Math.sin(t * .7 + p) * .8 + .5), X = x + dx, Y = y + dy + b; F.blit(m, X, Y + 4, 1, { maxY: Y - 1 }); if (i !== 1) F.rect(X - 3, Y - 9, 6, 2, '#ffffff', 1); if (mod(t + p * 3, 9) < 6) { F.rect(X - 3, Y - 5, 2, 1, '#8a4a44', 1); F.rect(X + 1, Y - 5, 2, 1, '#8a4a44', 1); F.put(X - 3, Y - 5, 'K', 1); F.put(X - 2, Y - 5, 'K', 1); F.put(X + 1, Y - 5, 'K', 1); F.put(X + 2, Y - 5, 'K', 1); } }); this.steam(x, y);
+  },
   wheel(o, x, y, on) { const R = o.wheel, cy = y - R - 8, a0 = W0.t * .09; const c = '#c9c4d8'; for (let i = 0; i < 64; i++) { const a = i / 64 * TAU; F.put(x + Math.cos(a) * R, cy + Math.sin(a) * R, c, 1); F.put(x + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4), '#8a86a0', 1); } for (let i = 0; i < 8; i++) { const a = a0 + i / 8 * TAU, X = x + Math.cos(a) * R, Y = cy + Math.sin(a) * R; for (let k = 3; k < R; k += 1) F.put(x + Math.cos(a) * k, cy + Math.sin(a) * k, '#8a86a0', 1); const q = ['#d64a4a', '#e8b03a', '#4fa860', '#4a7ad0'][i % 4]; F.rect(fl(X) - 2, fl(Y) + 1, 5, 3, q, 1); F.rect(fl(X) - 2, fl(Y) - 1, 5, 1, '#fff', 1); if (on) for (let k = 6; k < R; k += 5) F.put(x + Math.cos(a) * k, cy + Math.sin(a) * k, BULBS[(i + fl(k / 5) + fl(W0.t * 2)) % 5], 0); } if (on) for (let i = 0; i < 24; i++) { const a = a0 + i / 24 * TAU; if ((i + fl(W0.t * 3)) % 3) F.put(x + Math.cos(a) * R, cy + Math.sin(a) * R, '#ffe9a8', 0); } },
 
   lake(cam) { // a sheet of ice between the far shore and the road, with a mirrored, squashed reflection

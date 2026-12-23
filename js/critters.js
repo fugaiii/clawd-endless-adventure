@@ -203,6 +203,38 @@ const ART = {
     nNNNNNNNNNNNN
     NNNNNNNNNNNNN
     .NNNNNNNNNNNN`],
+  panda: [`
+    ..............W...W.
+    ..............11111.
+    .212.........1W1K1WK
+    21212..1111111WW1WWk
+    .21211111111111WWW..
+    ..2111111111111111..
+    ...11111111111111...
+    ...222.22..22.222...
+    ...22..22..22..22...`, `
+    ..............W...W.
+    .21...........11111.
+    2121.........1W1K1WK
+    .2121..1111111WW1WWk
+    ..212111111111WWW...
+    ..2111111111111111..
+    ...11111111111111...
+    ....2222....2222....
+    ....2..2....2..2....`],
+  monkey: [`
+    ...ffffff...
+    ..ffffffff..
+    ..fPPPPPPf..
+    ..fPKPPKPf..
+    ..fPPPPPPf..
+    ...fPPPPf...
+    ..ffffffff..
+    .ffffffffff.
+    .ffeffffeff.
+    .ffeffffeff.
+    ..ffffffff..
+    ..ff....ff..`],
   duck: [`
     ..YYY..
     .YYKYFF
@@ -253,7 +285,7 @@ const BEAR = `
   ..nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn..`;
 const CR = {};
 const FOX = { 1: '#c8502a' };
-for (const k in ART) CR[k] = ART[k].map(a => sprOf(a, { map: k === 'fox' ? FOX : k === 'yeti' ? { a: '#8fb0d8' } : {} }));
+for (const k in ART) CR[k] = ART[k].map(a => sprOf(a, { map: k === 'fox' ? FOX : k === 'panda' ? { 1: '#c0502c', 2: '#7a2e20' } : k === 'monkey' ? { f: '#b9ab98', e: '#8f8272', P: '#dc8272' } : k === 'yeti' ? { a: '#8fb0d8' } : {} }));
 
 // bundled-up townsfolk, about 24 tall. opts can pin a look for the regulars
 function villager(r, o = {}) {

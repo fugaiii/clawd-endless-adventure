@@ -196,5 +196,44 @@ const LANDMARK = {
   bigcrystal(r, st) { return crystal(r, st, true); },
   portal(r, st) { const s = new Spr(48, 60), c = st.crystal; for (let i = 0; i < 26; i++) { const a = Math.PI + i / 25 * Math.PI, x = 24 + Math.cos(a) * 19, y = 24 + Math.sin(a) * 20; s.rrect(x - 3, y - 3, 7, 7, i % 2 ? '#6e7492' : '#8d93ad'); } for (let y = 24; y < 60; y += 7) { s.rrect(1, y, 8, 7, y % 2 ? '#6e7492' : '#7c82a0'); s.rrect(39, y, 8, 7, y % 2 ? '#7c82a0' : '#6e7492'); } for (let i = 4; i < 22; i++) { const a = Math.PI + i / 25 * Math.PI; s.put(24 + Math.cos(a) * 22, 24 + Math.sin(a) * 23, SNOW[0]); s.put(24 + Math.cos(a) * 21, 23 + Math.sin(a) * 23, SNOW[0]); } return { s, portal: c, L: [[0, -28, 46, .9, 1]] }; },
 };
+// ---------------------------------------------------------------- the bamboo valley
+const BAMBOO = ['#c2dc84', '#8fbc58', '#659445', '#446f39', '#2f5230'], RED = ['#e2604a', '#c8402f', '#9a2c28', '#6e2024'];
+function bamboo(r, st) { // a clump of jointed stalks with drooping leaves, each leaf carrying its share of snow
+  const n = r.i(2, 4), H = r.i(66, 104), s = new Spr(46, H + 2, 23), sn = st.treeSnow;
+  for (let i = 0; i < n; i++) {
+    const h = H * (i ? r.f(.62, .95) : 1), x0 = 23 + (i - (n - 1) / 2) * r.f(5, 8), lean = r.f(-7, 7), seg = r.i(8, 11), w = r.ok(.6) ? 3 : 2, dim = i % 2, X = y => x0 + lean * ((H - y) / H) ** 2.2, y0 = H + 1 - h;
+    for (let y = fl(y0); y <= H + 1; y++) { const x = X(y), k = (H + 1 - y) % seg; for (let j = 0; j < w; j++) s.put(x + j, y, k === 0 ? BAMBOO[0] : k === 1 ? BAMBOO[3 + (dim && j ? 1 : 0)] : BAMBOO[Math.min(4, (j === 0 ? 1 : j === 1 ? 2 : 3) + dim)]); }
+    for (let k = 1; k * seg < h; k++) { const y = H + 1 - k * seg, u = k * seg / h; if (u < .34 || !r.ok(.5 + u * .5)) continue; for (const d of r.ok(.55 + u * .3) ? [-1, 1] : [r.ok(.5) ? -1 : 1]) { const bx = X(y) + 1, L = r.i(4, 9); for (let q = 0; q < L; q++) s.put(bx + d * q, y - 1 - q * .35, BAMBOO[3]); for (let q = 0, m = r.i(2, 4); q < m; q++) { const lx = bx + d * (L * (q + 1) / m), ly = y - 1 - L * .3 * (q + 1) / m, ll = r.i(3, 6); for (let z = 0; z < ll; z++) { const c = BAMBOO[(z < 2 ? 1 : 2) + (q % 2)]; s.put(lx + d * z * .8, ly + z * .85, c); s.put(lx + d * z * .8, ly + z * .85 + 1, BAMBOO[3]); if (z < ll - 1 && r.ok(sn * .75)) s.put(lx + d * z * .8, ly + z * .85 - 1, SNOW[0]); } } } }
+    s.put(X(y0), y0 - 1, SNOW[0]);
+  }
+  for (let x = 12; x < 34; x++) if (r.ok(.6)) s.put(x, H + 1, SNOW[r.i(0, 1)]); return { s, sw: 1.5 };
+}
+function torii(r) { // the big red gate
+  const w = r.i(48, 60), h = r.i(44, 54), s = new Spr(w + 4, h + 1), m = (w + 4) / 2, L = 8, R = w - 8;
+  for (const x of [L, R]) { for (let y = 8; y <= h; y++) for (let i = 0; i < 4; i++) s.put(x + i, y, RED[i === 0 ? 0 : i === 3 ? 2 : 1]); s.rect(x - 1, h - 5, 6, 6, '#3a3642'); s.rect(x - 1, h - 6, 6, 1, SNOW[1]); }
+  s.rect(6, 17, w - 8, 3, RED[1]); s.rect(6, 19, w - 8, 1, RED[2]); s.rect(6, 16, w - 8, 1, SNOW[1]);
+  for (let x = 0; x < w + 4; x++) { const c = rnd(((x - m) / m) ** 2 * 4); s.rect(x, 7 - c, 1, 4, RED[1]); s.put(x, 10 - c, RED[2]); s.rect(x, 5 - c, 1, 2, '#2f2a38'); const t = 2 + (noise(x / 5, 71) > .5 ? 1 : 0); s.rect(x, 5 - c - t, 1, t, SNOW[0]); }
+  s.rect(m - 3, 10, 6, 7, '#2f2a38'); s.rect(m - 2, 11, 4, 5, '#e8b84a');
+  for (let x = L + 4; x < R; x++) { const y = 21 + Math.sin(Math.PI * (x - L - 4) / (R - L - 4)) * 5; s.rect(x, y, 1, 2, x % 3 ? '#d8bf86' : '#b09660'); if ((x - L) % 9 === 6) { s.rect(x, y + 2, 2, 2, '#ffffff'); s.rect(x + 1, y + 4, 2, 2, '#e8edf8'); s.rect(x, y + 6, 2, 1, '#ffffff'); } } return { s };
+}
+function stoneLantern(r) { const s = new Spr(16, 25), a = '#9aa0b8', b = '#737995', d = '#565b78'; s.rect(3, 22, 10, 3, b); s.rect(6, 15, 4, 7, a); s.rect(9, 15, 1, 7, d); s.rect(3, 13, 10, 2, b); s.rect(4, 7, 8, 6, d); s.rect(5, 8, 6, 4, win('#ffd07a')); s.rect(7, 8, 1, 4, d); s.rect(1, 5, 14, 2, b); s.rect(3, 4, 10, 1, a); s.rect(1, 4, 13, 1, SNOW[0]); s.rect(2, 3, 12, 1, SNOW[0]); s.rect(4, 2, 8, 1, SNOW[0]); s.rect(7, 0, 2, 2, SNOW[1]); return { s, L: [[0, -15, 26, .7], [0, 0, 20, .3, 0, .4]] }; }
+function paperLanterns(r) { const W = 88, s = new Spr(W, 46), L = [], cs = r.pick([['#ff7a4a', '#ffb060'], ['#ff5a5a', '#ff9a7a'], ['#ffd27a', '#fff0b8']]); for (const x of [1, W - 3]) { for (let y = 3; y < 46; y++) s.rect(x, y, 2, 1, y % 9 === 3 ? BAMBOO[0] : y % 9 === 4 ? BAMBOO[4] : BAMBOO[2]); s.put(x, 2, SNOW[0]); s.put(x + 1, 2, SNOW[0]); }
+  for (let x = 2; x < W - 2; x++) { const y = 6 + Math.sin(Math.PI * x / W) * 7; s.put(x, y, '#2a2735'); if (x % 17 === 10) { const Y = fl(y) + 1; s.rect(x - 1, Y, 3, 1, '#2a2735'); s.rect(x - 2, Y + 1, 5, 7, paper(cs[0])); s.rect(x - 3, Y + 2, 7, 5, paper(cs[0])); s.rect(x - 1, Y + 2, 2, 5, paper(cs[1])); s.rect(x - 3, Y + 4, 7, 1, paper(mixc(cs[0], '#7a2020', .3))); s.rect(x - 1, Y + 8, 3, 1, '#2a2735'); s.put(x, Y + 9, '#c8402f'); s.put(x, Y + 10, '#c8402f'); L.push([x - W / 2, Y + 4 - 46, 17, .5]); } } return { s, L }; }
+const curl = (s, cx, y, hw, h, c, d, th) => { for (let j = 0; j < h; j++) { const q = j / (h - 1), w = hw * (.52 + .48 * q ** .8); for (let x = fl(cx - w); x < cx + w; x++) { const e = Math.abs(x + .5 - cx) / hw, up = e > .72 ? rnd((e - .72) * 14 * q) : 0; s.put(x, y + j - up, j < th + noise(x / 4, 33) * 2.4 ? SNOW[j < th ? 0 : 1] : j === h - 1 ? d : c); } } };   // a roof with lifted corners
+function teahouse(r, st) {
+  const W = 66, s = new Spr(W + 18, 52), cx = s.w / 2, x0 = cx - W / 2, B = '#4a332c', L = [], y0 = 22, sm = 2 + rnd(st.treeSnow * 3);
+  s.rect(x0, y0, W, 25, '#eadfca'); s.rect(x0, y0, W, 2, B); for (const x of [0, 21, 43, W - 2]) s.rect(x0 + x, y0, 2, 26, B);
+  for (const [a, w] of [[2, 19], [45, 19]]) { s.rect(x0 + a, y0 + 3, w, 20, paper('#ffe2a0')); for (let x = 4; x < w; x += 5) s.rect(x0 + a + x, y0 + 3, 1, 20, B); for (let y = 7; y < 23; y += 5) s.rect(x0 + a, y0 + y, w, 1, B); L.push([x0 + a + w / 2 - cx, y0 + 12 - 52, 22, .5]); }
+  s.rect(x0 + 23, y0 + 3, 20, 22, '#3a2822'); for (let i = 0; i < 4; i++) { s.rect(x0 + 24 + i * 5, y0 + 3, 4, 8, '#35548a'); s.put(x0 + 25 + i * 5, y0 + 6, '#ffffff'); s.put(x0 + 26 + i * 5, y0 + 7, '#ffffff'); }
+  s.rect(x0 - 5, 47, W + 10, 3, '#8a6248'); s.rect(x0 - 5, 46, W + 10, 1, '#a87a5a'); for (let x = 0; x < W + 10; x += 12) s.rect(x0 - 4 + x, 50, 2, 2, B); s.rect(x0 - 5, 46, 8, 1, SNOW[0]); s.rect(x0 + W - 4, 46, 9, 1, SNOW[0]);
+  curl(s, cx, 6, s.w / 2 - 1, 17, '#4b5068', '#34384e', sm); s.rect(cx - 24, 4, 48, 3, '#34384e'); s.rect(cx - 24, 2, 48, 2, SNOW[0]); s.rect(x0 + 45, 25, 1, 3, '#2a2735');
+  const lx = x0 + 43; s.rect(lx - 2, 28, 6, 8, paper('#ff7a4a')); s.rect(lx - 1, 27, 4, 10, paper('#ff9a5a')); L.push([lx - cx, 32 - 52, 18, .5]); return { s, L, smoke: r.ok(.6) ? [[18, -50]] : [], thr: .1 };
+}
+LANDMARK.pagoda = (r, st) => { // four roofs, one very good boy of a tower
+  const n = 4, TH = 102, s = new Spr(82, TH), cx = 41, L = [], sm = 2 + rnd(st.treeSnow * 3); let y = TH; s.rrect(cx - 27, y - 6, 54, 6, '#737995'); s.rect(cx - 26, y - 7, 52, 1, SNOW[0]); y -= 6;
+  for (let i = 0; i < n; i++) { const w = 42 - i * 7, h = i ? 9 : 15; s.rect(cx - w / 2, y - h, w, h, '#efe3cf'); s.rect(cx + w * .3, y - h, w * .2, h, '#d8c9b2'); for (let k = 0; k <= 4; k++) s.rect(cx - w / 2 + k * (w - 2) / 4, y - h, 2, h, k === 4 ? RED[2] : RED[1]); if (i === 0) { s.rect(cx - 4, y - 12, 8, 12, '#4a332c'); for (const d of [-14, 9]) s.rect(cx + d, y - 11, 5, 6, win('#ffd98a')); } else for (const d of [-1, 1]) s.rect(cx + d * w * .23 - 2, y - h + 2, 4, 4, win('#ffd98a')); L.push([0, y - 6 - TH, 26, .42]); y -= h; curl(s, cx, y - 9, w / 2 + 11, 10, i % 2 ? '#4b5068' : '#454a62', '#2f3348', sm); s.rect(cx - w / 2 - 2, y, w + 4, 1, RED[2]); y -= 8; }
+  s.rect(cx - 1, y - 16, 2, 16, '#c79a3a'); for (let k = 0; k < 4; k++) s.rect(cx - 3 + k * .5, y - 5 - k * 3, 6 - k, 1, '#ffd34e'); s.rect(cx - 1, y - 18, 2, 2, '#fff0b0'); return { s, L, thr: .1 };
+};
+LANDMARK.onsen = (r) => { const o = LANDMARK.spring(r); return { ...o, spring: 0, onsen: 1 }; };
 const r01 = h01;
 function wheelBase() { const s = new Spr(44, 38); s.line(22, 0, 4, 37, '#5b5670'); s.line(23, 0, 5, 37, '#5b5670'); s.line(22, 0, 40, 37, '#5b5670'); s.line(21, 0, 39, 37, '#5b5670'); s.rect(2, 36, 40, 2, '#4b4658'); s.rect(4, 35, 36, 1, SNOW[0]); return s; }

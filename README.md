@@ -19,6 +19,9 @@ Add `#any-name` to the address to visit that exact world.
 
 - Clawd art and engine: [Clawd 400 by 风花叶](https://github.com/khiqwq/clawd-400), CC BY 4.0 (art, changed) and MIT (code)
 - Music: HoliznaCC0, CC0 1.0
+- Footsteps: recorded by Corsica_S, extracted by Iwan Gabovitch, CC0 1.0
 - Font: Departure Mono by Helena Zhang, SIL OFL 1.1
 
 Full notices are in [CREDITS.txt](CREDITS.txt). Unofficial fan art: Clawd, Claude and Claude Code belong to Anthropic.
+
+Made by fugaiii with Claude Code

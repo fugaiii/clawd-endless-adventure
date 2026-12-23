@@ -14,9 +14,10 @@ const BIOMES = {
   pass: { name: 'the mountain pass', back: { bigrock: 5, pine: 3, rock: 1 }, gap: [2, 34], front: { rock: 3, dwarf: 3 }, frontStep: [50, 110], props: { cairn: 3, flags: 2.4, rock: 3, sign: .8, lantern: 1.4 }, propStep: [50, 110], mount: 1.7, hill: .5, tree: .35, row: { bigrock: 2, pine: 3 }, wind: 1.7 },
   market: { name: 'the winter market', back: { stall: 7, xmas: 2.4, house: 2 }, gap: [2, 14], front: { xmas: 1, strings: 0 }, frontStep: [90, 170], props: { gifts: 3, barrel: 2, snowman: 2, bench: 1.6, sign: .4, sled: 1 }, propStep: [40, 90], lamps: 132, strings: 96, mount: .7, hill: .7, tree: .5, row: { house: 4, pine: 2 }, wind: .4, path: 1 },
   crystal: { name: 'the crystal hollow', back: { pine: 5, crystal: 4, rock: 1 }, gap: [-6, 14], front: { crystal: 2, pine: 2 }, frontStep: [50, 120], props: { crystal: 5, rock: 2, sign: .6, cairn: 1 }, propStep: [34, 80], mount: 1.2, hill: .9, tree: .8, row: { pine: 4, crystal: 2 }, wind: .3, aurora: 1, dark: 1 },
+  bamboo: { name: 'the bamboo valley', back: { bamboo: 10, teahouse: .9, torii: .8, rock: .5 }, gap: [-20, -2], front: { bamboo: 1.6, rock: 1, bush: 1 }, frontStep: [60, 130], props: { slantern: 4, rock: 1.6, bench: 1.3, sign: .5, cairn: .8 }, propStep: [46, 104], paper: 1, mount: 1.35, hill: 1, tree: .5, row: { bamboo: 7, pine: 1.2 }, wind: .6 },
 };
-const MARKS = { village: ['clock', 'church'], forest: ['servers', 'spring', 'bear'], birch: ['phone', 'globe'], lake: ['lighthouse'], pass: ['waterfall', 'observatory'], market: ['wheel', 'bigtree'], crystal: ['bigcrystal', 'portal'] };
-const NEXT = { village: { forest: 4, birch: 3, market: 3, lake: 2 }, forest: { village: 3, lake: 3, pass: 3, birch: 1, crystal: .9 }, birch: { lake: 3, village: 3, forest: 2, market: 1 }, lake: { forest: 3, village: 3, pass: 2, birch: 2 }, pass: { forest: 4, lake: 2, crystal: 1.6, village: 2 }, market: { village: 4, birch: 3, forest: 2 }, crystal: { forest: 3, pass: 2, birch: 2 } };
+const MARKS = { village: ['clock', 'church'], forest: ['servers', 'spring', 'bear'], birch: ['phone', 'globe'], lake: ['lighthouse'], pass: ['waterfall', 'observatory'], market: ['wheel', 'bigtree'], crystal: ['bigcrystal', 'portal'], bamboo: ['pagoda', 'onsen'] };
+const NEXT = { village: { forest: 4, birch: 3, market: 3, lake: 2, bamboo: 1.2 }, forest: { village: 3, lake: 3, pass: 3, birch: 1, crystal: .9, bamboo: 1.6 }, birch: { lake: 3, village: 3, forest: 2, market: 1, bamboo: 1.6 }, lake: { forest: 3, village: 3, pass: 2, birch: 2, bamboo: 1.8 }, pass: { forest: 4, lake: 2, crystal: 1.6, village: 2, bamboo: 3 }, market: { village: 4, birch: 3, forest: 2, bamboo: 1 }, crystal: { forest: 3, pass: 2, birch: 2, bamboo: 1 }, bamboo: { pass: 3, lake: 3, village: 2, forest: 2 } };
 const SIGNS = ['NO PLACE LIKE|127.0.0.1', '404|road not found', 'TODO:|plow this road', 'beware of yeti|(he is shy)', 'exit vim|3 km ahead', 'days since|last bug: 0', 'works on|my sled', 'MERGE AHEAD', 'git pull over', '/home ->', '<- /dev/null', 'hot cocoa|1 token', 'you are here|(probably)', 'mind the|segfault', 'slow down,|penguins', 'free snow|as in freedom', 'Arch Village|pop. btw', 'sudo ./road', 'lost mitten?|try grep', 'no loitering|(naps ok)', 'under construct-|ion since 1991', 'it is always|DNS', 'snow angels|only', 'yellow snow|DEPRECATED', 'you got this|<3', 'next exit:|dinner', 'please do not|feed the gnu', 'cache only.|no credit'];
 
 function makeStyle(name) {
@@ -39,7 +40,7 @@ function makeStyle(name) {
 class World {
   constructor(name) {
     this.name = name; this.st = makeStyle(name); this.seed = this.st.seed; this.r = new Rng(this.seed ^ 0x5a5a); this.segs = []; this.cache = new Map();
-    let x = -900, b = this.st.start; this.segs.push({ x0: x, x1: 900 + this.r.i(0, 500), b, mark: this.r.pick(MARKS[b]) }); this.segs[0].mx = 640;
+    let x = -900, b = name.includes('bamboo') ? 'bamboo' : this.st.start; this.segs.push({ x0: x, x1: 900 + this.r.i(0, 500), b, mark: this.r.pick(MARKS[b]) }); this.segs[0].mx = 640;
   }
   grow(x) { while (this.segs[this.segs.length - 1].x1 < x + 3000) { const p = this.segs[this.segs.length - 1], b = this.r.w(NEXT[p.b]), len = this.r.i(1300, 2500); this.segs.push({ x0: p.x1, x1: p.x1 + len, b, mark: this.r.pick(MARKS[b]), mx: p.x1 + rnd(len * this.r.f(.4, .65)) }); } if (this.segs.length > 30) this.segs.splice(0, 10); }
   seg(x) { this.grow(x); for (const s of this.segs) if (x < s.x1) return s; }
@@ -55,7 +56,7 @@ class World {
       case 'oak': o = oak(r, st); break; case 'birch': o = birch(r, st); break; case 'bush': o = bush(r, st); break; case 'berries': o = bush(r, st, 1); break; case 'rock': o = rock(r, st); break; case 'bigrock': o = rock(r, st, 1); break;
       case 'crystal': o = crystal(r, st); break; case 'xmas': o = xmasTree(r, st); break; case 'stall': o = stall(r, st); break; case 'hut': o = iceHut(r, st); break; case 'dock': o = dock(r); break; case 'reeds': o = reeds(r); break;
       case 'snowman': o = snowman(r, st); break; case 'mailbox': o = mailbox(r); break; case 'fence': o = fence(r); break; case 'bench': o = bench(r, st); break; case 'woodpile': o = woodpile(r); break; case 'sled': o = sled(r); break; case 'gifts': o = gifts(r); break; case 'barrel': o = barrel(r); break;
-      case 'log': o = log(r); break; case 'campfire0': o = campfire(); break; case 'inn': o = inn(r, st); break; case 'btc': o = sign(r, st, Btc.lines()); break; case 'stump': o = stump(r); break; case 'lantern': o = lanternPost(r); break; case 'cairn': o = cairn(r); break; case 'flags': o = flags(r); break; case 'lamp': o = lamp(r, st); break; case 'strings': o = stringLights(r); break;
+      case 'log': o = log(r); break; case 'campfire0': o = campfire(); break; case 'inn': o = inn(r, st); break; case 'bamboo': o = bamboo(r, st); break; case 'torii': o = torii(r); break; case 'slantern': o = stoneLantern(r); break; case 'paper': o = paperLanterns(r); break; case 'teahouse': o = teahouse(r, st); break; case 'btc': o = sign(r, st, Btc.lines()); break; case 'stump': o = stump(r); break; case 'lantern': o = lanternPost(r); break; case 'cairn': o = cairn(r); break; case 'flags': o = flags(r); break; case 'lamp': o = lamp(r, st); break; case 'strings': o = stringLights(r); break;
       case 'sign': o = sign(r, st, r.pick(SIGNS)); break; default: o = LANDMARK[kind](r, st); if (o.note) o.s2 = sign(r, st, o.note).s;
     }
     o.kind = kind; o.x = x; o.ph = r.f(0, 9); return o;
@@ -63,16 +64,17 @@ class World {
   gen_main(i, r) { // the row right behind the road
     const N = 240, x0 = i * N, out = [], put = (k, x, by, z) => { const o = this.make(k, r, fl(x)); o.by = by; o.z = z; out.push(o); return o; };
     let gapA = 1e9, gapB = 1e9; const s = this.seg(x0 + N / 2);
-    for (const q of this.segs) if (q.mx >= x0 && q.mx < x0 + N) { const o = put(q.mark, q.mx, q.mark === 'spring' ? 5 : 1, q.mark === 'spring' ? 1 : 0); gapA = q.mx - o.s.w / 2 - 6; gapB = q.mx + o.s.w / 2 + 6 + (o.s2 ? 30 : 0); }
+    for (const q of this.segs) if (q.mx >= x0 && q.mx < x0 + N) { const o = put(q.mark, q.mx, ['spring', 'onsen'].includes(q.mark) ? 5 : 1, ['spring', 'onsen'].includes(q.mark) ? 1 : 0); gapA = q.mx - o.s.w / 2 - 6; gapB = q.mx + o.s.w / 2 + 6 + (o.s2 ? 30 : 0); }
     let x = x0; while (x < x0 + N) {
       const b = BIOMES[this.pickB(x, r)], k = r.w(b.back), o = this.make(k, r, 0), w = o.s.w;
-      if (x + w > x0 + N + 24 && (k === 'house' || k === 'stall')) { x += 14; if (r.ok(.6)) put('pine', x, 1, -1); x += 14; continue; }
+      if (x + w > x0 + N + 24 && (k === 'house' || k === 'stall' || k === 'teahouse' || k === 'torii')) { x += 14; if (r.ok(.6)) put(b === BIOMES.bamboo ? 'bamboo' : 'pine', x, 1, -1); x += 14; continue; }
       if (x + w > gapA && x < gapB) { x = gapB; continue; }
-      o.x = fl(x + w / 2); o.by = 1; o.z = k === 'house' || k === 'stall' ? 0 : -1 + r.n() * .5; out.push(o); x += w + r.i(...b.gap);
+      o.x = fl(x + w / 2); o.by = 1; o.z = k === 'house' || k === 'stall' || k === 'teahouse' || k === 'torii' ? 0 : -1 + r.n() * .5; out.push(o); x += Math.max(8, w + r.i(...(k === 'teahouse' || k === 'torii' ? [0, 8] : b.gap)));
     }
     x = x0 + r.i(0, 30); while (x < x0 + N) { const b = BIOMES[this.pickB(x, r)]; if ((x < gapA || x > gapB) && r.ok(.75)) put(r.w(b.front), x, 2, 1); x += r.i(...b.frontStep); }
     x = x0 + r.i(4, 40); while (x < x0 + N) { const b = BIOMES[this.pickB(x, r)]; if (x < gapA || x > gapB) put(r.w(b.props), x, r.i(3, 4), 2); x += r.i(...b.propStep); }
     for (let lx = x0 + 50; lx < x0 + N; lx += 120) { const b = BIOMES[this.pickB(lx, r)]; if (b.lamps) put('lamp', lx, 4, 3); }
+    if (BIOMES[s.b].paper && r.ok(.6)) { const lx = x0 + r.i(60, 180); if (lx + 48 < gapA || lx - 48 > gapB) put('paper', lx, 3, 2.5); }
     if (BIOMES[s.b].strings) { put('strings', x0 + 60, 3, 2.5); put('strings', x0 + 180, 3, 2.5); }
     return out.sort((a, b) => a.z - b.z || a.by - b.by);
   }
@@ -103,5 +105,5 @@ class World {
     for (let c = fl(i * N / 5) - 3; c < (i + 1) * N / 5 + 3; c++) { if (h01(c, S, 5) > D(c * 5)) continue; const cx = c * 5 + h01(c, S, 6) * 5, th = 8 + h01(c, S, 7) * 13, by = h - g(cx) + 2; for (let y = 0; y < th; y++) { const q = y / th, hw = .5 + q * th * .24 + ((y % 4) / 4) * 1.3; for (let x = fl(cx - hw); x < cx + hw; x++) s.set(x - i * N, fl(by - th + y), (x < cx - hw + 1.2 && h01(x, y, c) < .5) || y < 1 ? 2 : 1); } }
     return s;
   }
-  gen_cloud(i, r) { const o = {}; for (const [k, p] of [['puffs', .62], ['flat', .5], ['cumulus', .72]]) { const s = cloudSpr(r, k), q = { s, x: r.i(0, 60), y: r.n(), t: r.n() }; o[k] = r.ok(p) ? q : null; } return o; }
+  gen_cloud(i, r) { const o = {}; for (const [k, p] of [['puffs', .62], ['flat', .5], ['cumulus', .66]]) { const s = cloudSpr(r, k), q = { s, x: r.i(0, 60), y: r.n(), t: r.n() }; o[k] = r.ok(p) ? q : null; } return o; }
 }

@@ -93,15 +93,21 @@ F.blitIdx = function (s, x, by, pal, lid = 5, fade = 1) { const W = this.W, H = 
 // ---------------------------------------------------------------- clouds. the sky picks a mood and slowly drifts to another one
 // kinds: clear, puffs (small and round), cumulus (big cauliflowers), cirrus (thin high streaks), mackerel (a whole ceiling of little clumps), sheet (soft overcast)
 function noise2(x, y, sd, px) { const i = fl(x), j = fl(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = mod(i, px), b = mod(i + 1, px); return lerp(lerp(h01(a, j, sd), h01(b, j, sd), u), lerp(h01(a, j + 1, sd), h01(b, j + 1, sd), u), v); }
-function cloudSpr(r, kind) { // 1 lit, 2 shade, 3 highlight
-  const big = kind === 'cumulus', w = big ? r.i(80, 150) : kind === 'flat' ? r.i(60, 130) : r.i(24, 60), h = big ? r.i(30, 52) : kind === 'flat' ? r.i(7, 12) : r.i(9, 18), s = new Idx(w, h), bl = [], n = big ? r.i(10, 16) : kind === 'flat' ? r.i(9, 14) : r.i(4, 7), sd = r.i(0, 1e6), peak = r.f(.3, .7);
-  for (let i = 0; i < n; i++) { const q = (i + .5) / n, e = Math.exp(-(((q - peak) / .3) ** 2)), R = clamp((big ? .16 + .2 * e : .3 + .16 * e) * h * r.f(.8, 1.25), 2.5, h * .5); bl.push([clamp(q * w + r.f(-3, 3), R + 1, w - R - 1), h - 2 - R * r.f(.5, .9), R]); if (big && e > .35) for (let k = 1; k < 1 + e * 3; k++) { const RR = R * r.f(.6, .95); bl.push([clamp(q * w + r.f(-8, 8), RR + 1, w - RR - 1), clamp(h - 2 - R - k * h * .2 * r.f(.8, 1.2), RR + 1, h), RR]); } }
-  const ys = kind === 'flat' ? 1.7 : 1.08;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (const [cx, cy, R] of bl) { const dx = x + .5 - cx, dy = (y + .5 - cy) * ys, d = Math.hypot(dx, dy) + (h01(x >> 1, y >> 1, sd) - .5) * .8; if (d < R) { const l = (-dx * .45 - dy) / R + (bay(x, y) - .5) * .5; v = Math.max(v, l > .52 ? 3.2 : l > -.32 ? 2.1 : 1); } } if (!v) continue; const low = (y / h) > .8 + (bay(x, y) - .5) * .25; s.set(x, y, low ? 2 : v > 3 ? 3 : v > 2 ? 1 : 2); }
+function cloudSpr(r, kind) { // 1 lit, 2 shade, 3 highlight. a skyline of domes, bubbled over, on a soft bottom
+  const sh = kind === 'cumulus' ? r.w({ heap: 3, castle: 3, wide: 2.4, bun: 2 }) : kind, [w, H] = { heap: [r.i(58, 96), r.i(22, 34)], castle: [r.i(64, 112), r.i(28, 44)], wide: [r.i(90, 140), r.i(14, 22)], bun: [r.i(36, 60), r.i(14, 22)], flat: [r.i(60, 130), r.i(5, 9)], puffs: [r.i(20, 46), r.i(7, 14)] }[sh];
+  const pad = 8, s = new Idx(w + pad * 2, H + pad * 2), base = H + pad, bl = [], sd = r.i(0, 1e6), T = [];
+  for (let i = 0, n = { heap: 2, castle: r.i(2, 4), wide: r.i(3, 5), flat: r.i(3, 6) }[sh] || 1; i < n; i++) T.push([n === 1 ? r.f(.38, .62) : (i + r.f(.3, .7)) / n, r.f(.45, 1), r.f(.75, 1.25) * (n === 1 ? .46 : .72 / n + .1)]); T[r.i(0, T.length - 1)][1] = 1;
+  const env = u => { let m = 0; for (const [c, h, q] of T) { const d = (u - c) / q; if (Math.abs(d) < 1) m = Math.max(m, h * Math.cos(d * Math.PI / 2) ** .8); } const e = Math.min(u, 1 - u) * 5; return Math.max(m, .16) * Math.min(1, Math.sqrt(Math.max(0, e))); };
+  const lump = sh === 'flat' ? 2.6 : sh === 'puffs' ? 3.4 : 5; for (let x = 0; x <= w; x += lump * r.f(.55, 1)) { const u = x / w, h = env(u) * H; if (h < 1.5) continue; for (let y = h; y > 0; y -= lump * r.f(.9, 1.5)) { const R = clamp(lump * r.f(.7, 1.35) * (.72 + .5 * h / H), 1.6, Math.max(2, h * .62)); bl.push([pad + x + r.f(-1.5, 1.5), base - Math.max(R * .8, y - R * .75), R]); } }
+  bl.sort((a, b) => a[1] - b[1]);   // lower lumps sit in front
+  for (const [cx, cy, R] of bl) for (let y = fl(cy - R); y <= cy + R; y++) for (let x = fl(cx - R); x <= cx + R; x++) {
+    const dx = (x + .5 - cx) / R, dy = (y + .5 - cy) / R; if (dx * dx + dy * dy > 1 || y >= base + (h01(x >> 1, sd) < .4 ? 1 : 0)) continue;
+    const up = clamp((base - y) / H), l = (-dx * .42 - dy * .8) * .62 + up * .95 - .28 + (bay(x, y) - .5) * .34; s.set(x, y, l > .72 ? 3 : l > .2 ? 1 : 2);
+  }
   return s;
 }
 const Clouds = {
-  tex: {}, key: '', clear: 0, kinds: { clear: 3, puffs: 3, cumulus: 2.4, cirrus: 2, mackerel: 2, sheet: 1 }, force: null, cur: {},
+  tex: {}, done: {}, key: '', clear: 0, kinds: { clear: 3, puffs: 3, cumulus: 2.4, cirrus: 2, mackerel: 2, sheet: 1 }, force: null, cur: {},
   pick(k, seed) { return new Rng(hash(seed, k, 777)).w(this.kinds); },
   step(dt, seed) { // about seven minutes per mood, with a long crossfade
     const T = 430, u = W0.t / T + (seed % 997) / 7, k = fl(u), f = smooth(.74, 1, u - k), a = this.force || this.pick(k, seed), b = this.force || this.pick(k + 1, seed), want = {}; this.clear = Math.max(0, this.clear - dt); const c = this.clear > 0 ? 0 : 1;
@@ -126,11 +132,15 @@ const Clouds = {
     } return this.tex[kind] = { w, h, d };
   },
   layer(kind, amt, cover, soft, P, speed) {
+    // the clouds crawl, so each layer is only worked out again when it has moved a pixel or the light has changed
+    const key = [F.W, F.GY, fl(W0.cam * .018 + W0.clouds * speed), rnd(amt * 60), P.h.toFixed(2), P.over.toFixed(1), W0.st.seed].join(), old = this.done[kind] || (this.done[kind] = {}); let B = old.px;
+    if (old.key === key) { for (let i = 0; i < B.length; i++) if (B[i]) { F.col[i] = B[i]; F.lid[i] = 5; } return; }
+    if (!B || B.length !== F.W * F.GY) B = old.px = new Uint32Array(F.W * F.GY); else B.fill(0); old.key = key;
     const { W, GY } = F, T = this.field(kind), th = lerp(1, 1 - cover, amt), off = fl(W0.cam * .018 + W0.clouds * speed), M = Sky.pos && (Sky.pos.moon || Sky.pos.sun), lit = kind === 'cirrus' ? mixc(P.cl[1], P.mid, .32) : P.cl[1], sh = P.cl[2], hi = P.cl[3], bot = GY * (kind === 'sheet' ? .82 : .78);
     for (let y = 0; y < bot; y++) { const fade = smooth(bot, bot * .55, y); for (let x = 0; x < W; x++) {
       const q = T.d[y * T.w + mod(x + off, T.w)] / 255, b = bay(x, y), v = q - th; if (v + (b - .5) * soft <= 0 || b > fade * (kind === 'cirrus' ? .86 : 1.02)) continue;
       const up = y > 1 ? T.d[(y - 2) * T.w + mod(x + off - 1, T.w)] / 255 : q, i = y * W + x; let c = kind === 'cirrus' ? lit : up < q - .012 ? hi : up > q + .03 ? sh : lit;
-      if (M) { const d = Math.hypot(x - M.x, y - M.y); if (d < 30 && b > d / 32) c = mixc(c, st_moon(), .28); } F.col[i] = c; F.lid[i] = 5;
+      if (M) { const d = Math.hypot(x - M.x, y - M.y); if (d < 30 && b > d / 32) c = mixc(c, st_moon(), .28); } F.col[i] = B[i] = c; F.lid[i] = 5;
     } }
   },
   draw(P) {
@@ -139,7 +149,7 @@ const Clouds = {
     if (c.mackerel > .02) this.layer('mackerel', c.mackerel, .56, .07, P, .8);
     if (c.sheet > .02) this.layer('sheet', c.sheet, .66, .22, P, .9);
     const lay = (kind, amt, N, y0, y1, mul) => { if (amt < .03) return; const o = cc * mul; for (let i = fl((o - 170) / N); i <= fl((o + W) / N); i++) { const q = w.get('cloud', i)[kind]; if (!q) continue; const f = clamp((amt - q.t * .5) * 2.4); if (f > .02) F.blitIdx(q.s, fl(i * N + q.x - o), fl(lerp(y0, y1, q.y) * GY) + q.s.h, pal, 5, f); } };
-    lay('puffs', c.puffs, 64, .04, .46, 1); lay('flat', Math.max(c.puffs, c.cumulus) * .8, 170, .3, .56, .7); lay('cumulus', c.cumulus, 128, .08, .34, 1.25);
+    lay('flat', Math.max(c.puffs, c.cumulus) * .8, 190, .3, .52, .7); lay('puffs', c.puffs, 74, .04, .42, 1); lay('cumulus', c.cumulus, 150, .05, .33, 1.25);
   },
 };
 const st_moon = () => W0.P.night > .3 ? W0.st.moonC : '#fff6dc';

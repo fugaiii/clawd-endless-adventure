@@ -39,6 +39,7 @@ function tick(real) {
   pan(dt); const before = fl(W0.cam); W0.cam += W0.speed * dt; const moved = (fl(W0.cam) - before) / dt;
   for (const a of W0.actors) a.step && a.step(dt); W0.actors = W0.actors.filter(a => !a.dead && (a.layer || a.keep || a.x - W0.cam > -90)); W0.extras = W0.extras.filter(o => o.x - W0.cam > -110);
   for (const p of W0.fx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } W0.fx = W0.fx.filter(p => p.t < p.life);
+  if (W0.prints.length > 40 && R0.ok(dt)) W0.prints = W0.prints.filter(p => W0.t - p.t < p.life);
   Bubbles.step(dt); W0.glitch = Math.max(0, W0.glitch - dt); W0.shake = Math.max(0, W0.shake - dt); Scene.flakeStep(dt, moved);
   Scene.draw(); particles();
   ctx2d.putImageData(F.img, W0.shake > 0 ? (fl(W0.t * 25) % 2 ? 1 : -1) : 0, 0); UI.tick(real); Snd.windStep();
@@ -50,7 +51,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => { UI.idle = 0; const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * F.W, y = (e.clientY - r.top) / r.height * F.H; canvas.style.cursor = !Clw.hidden && Math.abs(x - Clw.x) < 15 && y > F.GY - 19 + Clw.yo && y < F.GY + 14 ? 'pointer' : 'default'; });
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (!UI.paused) Snd.unlock(); UI.idle = 0; });
-addEventListener('resize', resize); addEventListener('hashchange', () => { const n = cleanName(decodeURIComponent(location.hash.slice(1))); if (n && n !== W0.world.name) loadWorld(n); });
+addEventListener('resize', () => { if (document.activeElement === document.getElementById('world') && innerWidth === resize.w) return; resize.w = innerWidth; resize(); });   // (a phone keyboard popping up is not a new screen) addEventListener('hashchange', () => { const n = cleanName(decodeURIComponent(location.hash.slice(1))); if (n && n !== W0.world.name) loadWorld(n); });
 // console toys: road.play('sleigh'), road.hour(7), road.go(3000), road.events
 window.road = { step: s => { for (let i = 0; i < s * 30; i++) tick(1 / 30); }, play: k => EV[k] ? (Dir.run(k), k) : Object.keys(EV), get events() { return Object.keys(EV); }, hour: h => W0.hour = h, go: d => { W0.cam += d; }, world: n => loadWorld(cleanName(n)), state: W0, clawd: Clw };
 function boot(d) { resize(); Btc.load(); UI.init(); let h = ''; try { h = cleanName(decodeURIComponent(location.hash.slice(1))); } catch (e) { } loadWorld(d && d.name ? d.name : h || randomName(), d && d.name ? d : null); window.claude?.hot?.snapshot?.(() => ({ name: W0.world.name, cam: W0.cam, hour: W0.hour, hat: Clw.hat || (Clw.lost && Clw.lost.hat) || W0.st.hat })); requestAnimationFrame(t => { last = t - 34; frame(t); }); }

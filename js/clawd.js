@@ -339,6 +339,11 @@ const ITEMS = {
     GRRRG.G
     GWWWGGG
     .GGG...`,
+  tea: `
+    GEEEG
+    Geeeg
+    Geeeg
+    .ggg.`,
   book: `
     BBBBB
     BWWWB

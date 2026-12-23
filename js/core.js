@@ -25,7 +25,7 @@ const h01 = (...n) => hash(...n) / 4294967296;
 function noise(x, seed) { const i = fl(x), f = x - i, u = f * f * (3 - 2 * f); return lerp(h01(i, seed), h01(i + 1, seed), u); }
 
 // ---------------------------------------------------------------- colours (packed little-endian RGBA)
-// alpha is a material code: 255 lit by the world, 254 always glows, 253 window (glows only when somebody's home)
+// alpha is a material code: 255 lit by the world, 254 always glows, 253 window (glows only when somebody's home), 252 lantern paper
 const pack = (r, g, b, a = 255) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
 const hex = s => s.length === 4 ? hex('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]) : [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 const PAL = {
@@ -43,6 +43,7 @@ function C(c) {
   const [r, g, b] = hex(c.length === 1 ? PAL[c] : c); v = pack(r, g, b); _cc.set(c, v); return v;
 }
 const glow = c => ((C(c) & 0xffffff) | (254 << 24)) >>> 0;
+const paper = c => ((C(c) & 0xffffff) | (252 << 24)) >>> 0;   // paper: plain in daylight, glows when the lamps are on
 const win = c => ((C(c) & 0xffffff) | (253 << 24)) >>> 0;
 function mixc(a, b, t) {
   a = C(a); b = C(b); const u = 1 - t;
@@ -159,6 +160,7 @@ const F = {
         const xx = bx + i + dx; if (xx < 0 || xx >= W || (clipX && xx < clipX)) continue;
         const k = yy * W + xx, a = c >>> 24;
         if (a === 255) { col[k] = c; L[k] = lid; }
+        else if (a === 252) { col[k] = c | 0xff000000; L[k] = on > .5 ? 0 : lid; }
         else if (a === 254) { col[k] = c | 0xff000000; L[k] = 0; }
         else if (on > .5) { col[k] = c | 0xff000000; L[k] = 0; }
         else { col[k] = GLASS[(i + j) % 5 === 0 ? 1 : 0]; L[k] = lid; }

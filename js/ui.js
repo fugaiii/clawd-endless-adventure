@@ -53,7 +53,7 @@ const UI = {
   fill(r) { r.style.setProperty('--v', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); },
   save() { try { localStorage.setItem('clawd-road', JSON.stringify(Cfg)); } catch (e) { } },
   note(s) { $('note').textContent = s; clearTimeout(this.nt); this.nt = setTimeout(() => { $('note').textContent = ''; }, 5000); },
-  toggle(v = !this.open) { this.open = v; $('hud').classList.toggle('open', v); $('bar').setAttribute('aria-expanded', v); $('panel').inert = !v; if (v) { $('world').value = W0.world.name; this.stat(); this.track(); } },
+  toggle(v = !this.open) { this.open = v; if (v && $('tip').classList.contains('on')) { $('tip').classList.remove('on'); this.tipT = R0.f(420, 900); } $('hud').classList.toggle('open', v); $('bar').setAttribute('aria-expanded', v); $('panel').inert = !v; if (v) { $('world').value = W0.world.name; this.stat(); this.track(); } },
   track() { $('track').textContent = !Cfg.music ? 'off' : Snd.title ? Snd.title : 'needs a click'; },
   stat() { const s = this.stats, L = [`${s.steps.toLocaleString('en')} steps`, `${s.breaks} break${s.breaks === 1 ? '' : 's'}`, `${s.pokes} poke${s.pokes === 1 ? '' : 's'}`]; if (s.storms) L.push(`stormed off ${s.storms}x`); if (s.clawdia) L.push(`${s.clawdia} pink sighting${s.clawdia > 1 ? 's' : ''}`); $('stats').textContent = L.join(' · '); },
   count(k) { this.stats[k] = (this.stats[k] || 0) + 1; }, step() { this.stats.steps += 2; },
@@ -68,12 +68,16 @@ const UI = {
     T.shown = typeof T.r === 'function' ? T.n : T.shown + (T.n - T.shown) * Math.min(1, dt * 5);
     if (!Cfg.study) this.tipT -= dt; if (this.tipT < 0 && !this.open) { const on = $('tip').classList.toggle('on'); if (on) { const touch = matchMedia('(hover: none)').matches; let i; do i = R0.i(0, TIPS.length - 1); while (i === this.lastTip || (touch && TIPS[i].startsWith('press '))); this.lastTip = i; $('tiptext').textContent = 'Tip: ' + TIPS[i]; this.tipT = 11; } else this.tipT = R0.f(420, 900); }
     this.idle += dt; $('hud').classList.toggle('idle', Cfg.bar === 1 && this.idle > 6 && !this.open);
-    const verb = this.msg ? this.msg.s : this.done > 0 ? `${T.v[1]} for ${fmtT(T.t)}` : T.v[0] + '…';
-    const rest = this.msg || this.done > 0 ? '' : `(${fmtT(T.t)} · ↓ ${fmtN(T.shown)} ${T.u}${!Snd.ctx && Cfg.music ? ' · click for music' : ''})`;
-    const key = verb + rest; if (key !== this.last) { this.last = key; if ($('verb').textContent !== verb) $('verb').textContent = verb; $('rest').textContent = rest; $('verb').classList.toggle('still', this.done > 0 && !this.msg); }
-    { const c = Cfg.real ? Clock.text() : ''; if (c !== this.lc) { this.lc = c; $('now').textContent = c; } }
+    // the bar never changes size: on small screens the verb and the numbers get a line each, and long numbers get shorter instead of wrapping
+    const small = innerWidth <= 900, done = this.done > 0 && !this.msg, time = fmtT(T.t), n = fmtN(T.shown), m = this.msg ? this.msg.s.split('|') : null, music = !Snd.ctx && Cfg.music ? (small ? 'tap' : 'click') + ' for music' : '';
+    const verb = m ? (small ? m[0] : m.join(' ')) : done ? (small ? T.v[1] : `${T.v[1]} for ${time}`) : T.v[0] + '…';
+    const room = small ? fl(($('txt').clientWidth || 250) / 8.95) : 99, fits = a => a.find(q => q.length <= room) || a[a.length - 1];
+    const rest = m ? (small ? m[1] || '' : '') : done ? (small ? fits([`for ${time} · ${n} ${T.u}`, `for ${time}`]) : '') : fits([...(music ? [`(${time} · ↓ ${n} ${T.u} · ${music})`, `(${time} · ${music})`] : []), `(${time} · ↓ ${n} ${T.u})`, `(${time.split(' ')[0]} · ↓ ${n} ${T.u})`, `(↓ ${n} ${T.u})`, `(${time})`]);
+    const key = verb + rest; if (key !== this.last) { this.last = key; if ($('verb').textContent !== verb) $('verb').textContent = verb; $('rest').textContent = rest; $('verb').classList.toggle('still', done); this.steady(small, !!music); }
     if (this.open) { const r = $('r-time'); if (document.activeElement !== r || DAYS[Cfg.day][1] || Cfg.real) { r.value = W0.hour; this.fill(r); } const h = fl(W0.hour), m = fl(W0.hour % 1 * 60); $('clock').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; $('where').textContent = BIOMES[W0.world.seg(Clw.wx).b].name; this.stat(); }
     this.spin();
   },
+  steady(small, music) { // wide screens: it may grow for a long line, but it doesn't shrink back and forth
+    const h = $('hud'); if (small || music || innerWidth !== this.iw) { h.style.minWidth = ''; this.iw = innerWidth; if (small || music) return; } const w = h.offsetWidth; if (w > 680 && w > parseFloat(h.style.minWidth || 0)) h.style.minWidth = Math.min(680 + Math.ceil((w - 680) / 126) * 126, innerWidth - 40) + 'px'; },
   spin() { const k = this.done > 0 ? 5 : [0, 1, 2, 3, 5, 3, 2, 1][fl(performance.now() / 125) % 8]; if (k === this.sk) return; this.sk = k; const c = this.sp, a = SPIN[k].split('|'); c.clearRect(0, 0, 7, 7); c.fillStyle = this.done > 0 ? '#9a958c' : '#d97757'; const o = (7 - a.length) >> 1; a.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') c.fillRect(o + i, o + j, 1, 1); }); },
 };
