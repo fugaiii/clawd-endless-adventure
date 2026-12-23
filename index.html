@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clawd's snowy road</title>
+<meta name="claude:search" content="A cozy, endless pixel-art walk: Clawd, the little orange Claude Code mascot, strolls along a snowy road through villages, pine forests, frozen lakes and mountain passes. Every visit rolls a new random world with its own houses, trees, weather and hat. Lo-fi music, a slow day and night cycle or your real clock, a study mode, naps, jokes and rare surprises. An ambient study companion or screensaver, watched rather than played.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0e24">
+<style>
+@font-face{font-family:"Departure Mono";src:url(font/departure-mono.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--bg:#262624;--line:#45443f;--ink:#e8e4da;--dim:#a19c91;--clay:#e08663;--gold:#f3c969}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#0b0e24;overflow:hidden}
+body{font:16px/1.5 "Departure Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--ink);-webkit-font-smoothing:none}
+#road{position:fixed;inset:0 auto auto 0;display:block;image-rendering:pixelated;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#vig,#fade{position:fixed;inset:0;pointer-events:none}
+#vig{background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(6,8,26,.42) 100%)}
+#fade{background:#0b0e24;opacity:0}
+#hud{z-index:2;position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));max-width:calc(100vw - 40px);background:#262624f2;border-radius:10px;transition:opacity .5s}
+#hud.idle{opacity:0}#hud.hide{display:none}
+#bar{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 18px;cursor:pointer;font-size:22px;line-height:28px;min-height:48px;border-radius:10px;max-width:100%}
+#bar:hover{background:#2f2e2b}
+#bar:focus-visible,button:focus-visible,.sw:focus-visible,#pause:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#spin{width:21px;height:21px;image-rendering:pixelated;flex:none}
+#txt{display:flex;flex-wrap:wrap;column-gap:12px}
+#verb{color:var(--clay);background:linear-gradient(90deg,var(--clay) 42%,#ffd2b8 50%,var(--clay) 58%) 100% 0/300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sh 3.4s linear infinite;white-space:nowrap}
+#verb.still{background:none;-webkit-text-fill-color:var(--dim);animation:none}
+@keyframes sh{from{background-position:100% 0}to{background-position:-50% 0}}
+#rest{color:var(--dim);font-variant-numeric:tabular-nums}
+#tip{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s steps(5)}
+#tip.on{grid-template-rows:1fr}#hud.open #tip{display:none}
+#tip>div{overflow:hidden;display:flex;gap:12px;color:var(--dim);font-size:16.5px;line-height:22px;padding:0 18px}
+#tip i{flex:none;width:21px;height:14px;position:relative}#tip i::after{content:"";position:absolute;left:9px;top:0;width:12px;height:11px;border:solid #6d6a62;border-width:0 0 3px 3px}
+#tip.on>div{padding-bottom:12px}
+#row{display:flex;align-items:stretch}#row #bar{flex:1 1 auto}
+#now{color:var(--gold);margin-left:auto;padding-left:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#pause{all:unset;box-sizing:border-box;flex:none;width:52px;display:grid;place-items:center;cursor:pointer;border-radius:10px}
+#pause:hover{background:#2f2e2b}#pause::before{content:"";width:12px;height:16px;border:solid var(--dim);border-width:0 4px}#pause:hover::before{border-color:var(--ink)}
+.sw{all:unset;box-sizing:border-box;cursor:pointer;width:56px;height:28px;background:#4a4843;position:relative;flex:none;border-radius:5px}
+.sw::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;background:var(--ink);border-radius:3px;transition:left .15s steps(3)}
+.sw[aria-checked=true]{background:var(--clay)}.sw[aria-checked=true]::after{left:32px}
+.hint{color:var(--dim);font-size:14px;line-height:1.35;flex:1 1 180px}.off{opacity:.4}
+#pz{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,6,18,.78);z-index:5;padding:20px}#pz[hidden]{display:none}
+#pzb{background:#262624;border-radius:12px;padding:26px 34px 28px;text-align:center;display:grid;justify-items:center;gap:16px;animation:pop .22s steps(4)}
+#pzc{width:136px;height:140px;image-rendering:pixelated}#pzt{font-size:22px;line-height:1.3;margin:0;font-weight:400}
+#yes{font:inherit;font-size:22px;color:#201a16;background:var(--clay);border:0;border-radius:6px;padding:8px 40px;min-height:48px;cursor:pointer}#yes:hover{background:#f09a78}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+#panelwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s steps(9)}
+#hud.open #panelwrap{grid-template-rows:1fr}
+#panel{overflow:hidden;width:0;visibility:hidden;transition:visibility .34s}
+#hud.open #panel{visibility:visible;width:min(560px,calc(100vw - 40px))}#hud.open #rest{display:none}
+#in{padding:16px 18px 10px;max-height:calc(100dvh - 130px);overflow-y:auto;border-bottom:1px solid var(--line);scrollbar-color:var(--line) transparent}
+h1{font-size:22px;font-weight:400;line-height:1.2;margin:0}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+.head span,#stats,#credit{color:var(--dim);font-size:14px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:12px;min-height:44px}
+.row>label,.row>span{color:var(--ink)}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button.b,.st button{font:inherit;color:var(--ink);background:#3a3936;border:0;border-radius:5px;min-height:36px;padding:4px 12px;cursor:pointer}
+button.b:hover,.st button:hover{background:#4b4945}
+button.b:active,.st button:active{background:var(--clay);color:#201a16}
+.st{display:flex;align-items:center;gap:8px}.st button{width:40px;padding:0;font-size:18px}.st output{flex:0 1 200px;text-align:center;color:var(--gold)}
+input[type=text]{font:inherit;color:var(--gold);background:#1b1b19;border:1px solid var(--line);border-radius:5px;height:36px;padding:0 10px;flex:1 1 170px}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1 1 150px;height:36px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;background:linear-gradient(90deg,var(--clay) var(--v,50%),#4a4843 var(--v,50%))}
+input[type=range]::-moz-range-track{height:10px;background:#4a4843}input[type=range]::-moz-range-progress{height:10px;background:var(--clay)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:24px;margin-top:-7px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radius:0;background:var(--ink)}
+#track{color:var(--dim);flex:1 1 100px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#clock{color:var(--gold);width:56px;text-align:right}
+#note{color:var(--gold);min-height:21px;font-size:14px;margin:4px 0}
+#stats{margin:10px 0 2px}#credit{margin:0 0 6px;font-size:13px}#credit a{color:var(--dim)}
+@media(max-width:900px){#bar{font-size:16.5px;line-height:22px;padding:9px 14px;gap:10px}#spin{width:14px;height:14px}#tip>div{font-size:14px;line-height:19px;padding:0 14px;gap:10px}#tip i{width:14px}#tip i::after{left:5px;width:9px;height:9px;border-width:0 0 2px 2px}#pause{width:46px}#hud{left:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}#hud.open #panel{width:min(560px,calc(100vw - 24px))}}
+@media(max-width:480px){input[type=range]{flex-basis:80px}input[type=text]{flex-basis:100%}#track{flex-basis:60px}#where{white-space:nowrap}.row{grid-template-columns:minmax(0,1fr);gap:0;padding:4px 0}}
+@media(prefers-reduced-motion:reduce){#verb,#pzb{animation:none}#verb{background:none;-webkit-text-fill-color:var(--clay)}.sw::after,#panelwrap,#tip,#hud{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="road" role="img" aria-label="Clawd, a small orange pixel creature, walking along a snowy road"></canvas>
+<div id="vig"></div><div id="fade"></div>
+<div id="hud">
+  <div id="panelwrap"><div id="panel" inert><div id="in">
+    <div class="head"><h1>Cozy settings</h1><span>now passing: <span id="where">the snow</span></span></div>
+    <div class="row"><span id="l-study">Study mode</span><div class="ctl"><button class="sw" type="button" role="switch" id="w-study" aria-labelledby="l-study"></button><span class="hint">he just walks. no stops, signs or chatting</span></div></div>
+    <div class="row"><span id="l-real">Real clock</span><div class="ctl"><button class="sw" type="button" role="switch" id="w-real" aria-labelledby="l-real"></button><span class="hint">matches your time. he sleeps at night</span></div></div>
+    <form class="row" id="f-world"><label for="world">World</label><div class="ctl"><input type="text" id="world" autocomplete="off" spellcheck="false" maxlength="40"><button class="b" type="submit">go</button><button class="b" type="button" id="new">new</button><button class="b" type="button" id="keep">keep</button></div></form>
+    <div class="row" id="row-time"><label for="r-time">Time of day</label><div class="ctl"><input type="range" id="r-time" min="0" max="23.98" step="0.02"><span id="clock">20:00</span></div></div>
+    <div class="row" id="row-day"><span id="l-day">A day lasts</span><div class="st" id="s-day" role="group" aria-labelledby="l-day"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
+    <div class="row"><span id="l-snow">Snowfall</span><div class="st" id="s-snow" role="group" aria-labelledby="l-snow"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
+    <div class="row"><span id="l-wind">Wind</span><div class="st" id="s-wind" role="group" aria-labelledby="l-wind"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
+    <div class="row"><span id="l-luck">Surprises</span><div class="st" id="s-luck" role="group" aria-labelledby="l-luck"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
+    <div class="row"><label for="r-music">Music</label><div class="ctl"><input type="range" id="r-music" min="0" max="10" step="1"><span id="track"></span><button class="b" type="button" id="skip">skip</button></div></div>
+    <div class="row"><label for="r-sfx">Snow sounds</label><div class="ctl"><input type="range" id="r-sfx" min="0" max="10" step="1"></div></div>
+    <div class="row"><span id="l-btc">Bitcoin sign</span><div class="st" id="s-btc" role="group" aria-labelledby="l-btc"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
+    <div class="row"><span id="l-bar">This bar</span><div class="st" id="s-bar" role="group" aria-labelledby="l-bar"><button type="button" aria-label="Previous">&lt;</button><output></output><button type="button" aria-label="Next">&gt;</button></div></div>
+    <div class="row"><span>Extras</span><div class="ctl"><button class="b" type="button" id="hat">swap his hat</button><button class="b" type="button" id="full">full screen</button></div></div>
+    <p id="note" role="status"></p>
+    <p id="stats"></p>
+    <p id="credit">Clawd drawn with <a href="https://github.com/khiqwq/clawd-400">Clawd 400 by 风花叶</a> (CC BY 4.0, changed). Music: HoliznaCC0 (CC0). Fan art, not made by Anthropic.</p>
+  </div></div></div>
+  <div id="row"><button id="bar" type="button" aria-expanded="false" aria-controls="panel" title="Cozy settings"><canvas id="spin" width="7" height="7" aria-hidden="true"></canvas><span id="txt"><span id="verb">Wandering…</span><span id="rest"></span></span><span id="now"></span></button><button id="pause" type="button" aria-label="Pause" title="Pause (P)"></button></div>
+  <div id="tip"><div><i aria-hidden="true"></i><span id="tiptext"></span></div></div>
+</div>
+<div id="pz" role="dialog" aria-modal="true" aria-labelledby="pzt" hidden><div id="pzb"><canvas id="pzc" width="34" height="35" aria-hidden="true"></canvas><p id="pzt">Ready to go on?</p><button id="yes" type="button">Yes</button></div></div>
+<script src="js/core.js"></script>
+<script src="js/clawd.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/critters.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/world.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/clock.js"></script>
+<script src="js/acts.js"></script>
+<script src="js/events.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

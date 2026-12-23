@@ -1,0 +1,107 @@
+'use strict';
+/* world: a seed becomes a style, a list of biomes, and chunks of scenery on six parallax layers.
+   To add a biome: add an entry to BIOMES, give it a landmark, done. */
+const ADJ = 'snowy frosty cozy sleepy twinkly toasty minty velvet hushed drifting mellow golden crispy tiny gentle dreamy woolly glowing silver quiet nippy starry fuzzy marshmallow cinnamon peppermint gingerbread icy moonlit chilly'.split(' ');
+const ANI = 'otter badger fox owl bunny penguin moose lynx hedgehog squirrel reindeer wolf robin bear marten hare walrus seal crab yak gnu goose ferret mouse puffin stoat dormouse capybara goat beaver'.split(' ');
+const randomName = () => { const r = new Rng((Math.random() * 4294967296) >>> 0); return `${r.pick(ADJ)}-${r.pick(ANI)}-${r.i(10, 99)}`; };
+const cleanName = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
+const BIOMES = {
+  village: { name: 'the village', back: { house: 6, pine: 3, oak: 1 }, gap: [1, 12], front: { pine: 5, bush: 2, oak: 1 }, frontStep: [40, 90], props: { snowman: 3, mailbox: 2, fence: 3, bench: 2, woodpile: 2, sled: 2, gifts: 1, sign: .8, barrel: 1 }, propStep: [34, 80], lamps: 118, mount: .8, hill: .8, tree: .6, row: { house: 3, pine: 5 }, wind: .7, path: 1 },
+  forest: { name: 'the pine forest', back: { pine: 9, oak: .5, rock: .4 }, gap: [-16, 2], front: { pine: 4, bush: 3, stump: 1 }, frontStep: [40, 100], props: { log: 2, stump: 2, bush: 3, rock: 2, sign: .8, lantern: 1.6, sled: .3 }, propStep: [36, 90], mount: .6, hill: 1.1, tree: 1, row: { pine: 1 }, wind: .6, dark: 1 },
+  birch: { name: 'the birch grove', back: { birch: 9, pine: 1, bush: 1 }, gap: [-8, 6], front: { birch: 3, bush: 3 }, frontStep: [40, 100], props: { berries: 4, stump: 2, log: 2, bench: 1, rock: 1, sign: 1, lantern: 1 }, propStep: [34, 90], mount: .7, hill: .7, tree: .7, row: { birch: 5, pine: 2 }, wind: .8 },
+  lake: { name: 'the frozen lake', back: { pine: 2, reeds: 4, rock: 1, hut: 1.2, dock: 1.2 }, gap: [30, 80], front: { reeds: 2, rock: 1 }, frontStep: [80, 160], props: { reeds: 4, rock: 2, bench: .8, sign: .7, lantern: 1.2 }, propStep: [60, 130], mount: 1.05, hill: .7, tree: .8, row: { pine: 4, birch: 1 }, wind: 1.2, lake: 1, ice: 1 },
+  pass: { name: 'the mountain pass', back: { bigrock: 5, pine: 3, rock: 1 }, gap: [2, 34], front: { rock: 3, dwarf: 3 }, frontStep: [50, 110], props: { cairn: 3, flags: 2.4, rock: 3, sign: .8, lantern: 1.4 }, propStep: [50, 110], mount: 1.7, hill: .5, tree: .35, row: { bigrock: 2, pine: 3 }, wind: 1.7 },
+  market: { name: 'the winter market', back: { stall: 7, xmas: 2.4, house: 2 }, gap: [2, 14], front: { xmas: 1, strings: 0 }, frontStep: [90, 170], props: { gifts: 3, barrel: 2, snowman: 2, bench: 1.6, sign: .4, sled: 1 }, propStep: [40, 90], lamps: 132, strings: 96, mount: .7, hill: .7, tree: .5, row: { house: 4, pine: 2 }, wind: .4, path: 1 },
+  crystal: { name: 'the crystal hollow', back: { pine: 5, crystal: 4, rock: 1 }, gap: [-6, 14], front: { crystal: 2, pine: 2 }, frontStep: [50, 120], props: { crystal: 5, rock: 2, sign: .6, cairn: 1 }, propStep: [34, 80], mount: 1.2, hill: .9, tree: .8, row: { pine: 4, crystal: 2 }, wind: .3, aurora: 1, dark: 1 },
+};
+const MARKS = { village: ['clock', 'church'], forest: ['servers', 'spring', 'bear'], birch: ['phone', 'globe'], lake: ['lighthouse'], pass: ['waterfall', 'observatory'], market: ['wheel', 'bigtree'], crystal: ['bigcrystal', 'portal'] };
+const NEXT = { village: { forest: 4, birch: 3, market: 3, lake: 2 }, forest: { village: 3, lake: 3, pass: 3, birch: 1, crystal: .9 }, birch: { lake: 3, village: 3, forest: 2, market: 1 }, lake: { forest: 3, village: 3, pass: 2, birch: 2 }, pass: { forest: 4, lake: 2, crystal: 1.6, village: 2 }, market: { village: 4, birch: 3, forest: 2 }, crystal: { forest: 3, pass: 2, birch: 2 } };
+const SIGNS = ['NO PLACE LIKE|127.0.0.1', '404|road not found', 'TODO:|plow this road', 'beware of yeti|(he is shy)', 'exit vim|3 km ahead', 'days since|last bug: 0', 'works on|my sled', 'MERGE AHEAD', 'git pull over', '/home ->', '<- /dev/null', 'hot cocoa|1 token', 'you are here|(probably)', 'mind the|segfault', 'slow down,|penguins', 'free snow|as in freedom', 'Arch Village|pop. btw', 'sudo ./road', 'lost mitten?|try grep', 'no loitering|(naps ok)', 'under construct-|ion since 1991', 'it is always|DNS', 'snow angels|only', 'yellow snow|DEPRECATED', 'you got this|<3', 'next exit:|dinner', 'please do not|feed the gnu', 'cache only.|no credit'];
+
+function makeStyle(name) {
+  const seed = hashStr(name), r = new Rng(seed), st = { seed };
+  const roofs = r.pick([['#a8323e', '#2f6b6b', '#8a2f3a'], ['#2f5f7a', '#a8323e', '#3d4a80'], ['#7a3f6a', '#3f5a8a', '#a84a4a'], ['#c2683a', '#3f6b5a', '#8a4038'], ['#3d4a80', '#5a7aa8', '#2f6b6b'], ['#8a3a4a', '#b8803a', '#4a5a78']]);
+  const woods = r.pick([['#8a5638', '#7a4a3a', '#9c6a48'], ['#6b4a4a', '#7a5a50', '#5f4240'], ['#a8744a', '#b8865a', '#946240'], ['#7c5a6a', '#8a6458', '#6a5060']]);
+  Object.assign(st, {
+    roofs, woods, trim: r.pick(['#f1e8dc', '#e0e8f0', '#5a3a30']), doors: r.shuffle(['#3f6fae', '#a8434a', '#4a7d5a', '#d08a3a', '#7a5aa8', '#2f6b6b']).slice(0, 3),
+    tree: r.pick(TREE_PALS), treeShape: r.f(.7, 1.05), treeFat: r.f(.82, 1.2), treeSnow: r.f(.12, .9), timber: r.ok(.6), lights: r.f(.35, .85), lampKind: r.i(0, 2), benchC: r.pick([['#a87a52', '#7a5438'], ['#6a8a78', '#4a6656'], ['#a85a52', '#7c3e3a'], ['#7a86b0', '#565f88']]),
+    nightTint: r.pick(['#1a2458', '#2c1c5c', '#0f3450', '#33204f', '#152f5c', '#12384a']), moonR: r.i(10, 15), moonC: r.pick(['#f3ead0', '#eef0f4', '#f6dcb8', '#dfe8fa']), phase: r.ok(.55) ? 0 : r.pick([-.75, .75, -.55, .55]),
+    snow: r.f(.22, .8), wind: r.f(.1, .75) * (r.ok(.75) ? -1 : 1), flake: r.i(0, 2), hat: r.w({ knit: 5, santa: 3, beanie: 2, bobble: 2, ushanka: 2, antlers: 2, elf: 2, tophat: 1.2, earmuffs: 2, headphones: 2, tree: 1, bow: 1, frog: 1.2, wizard: 1, mushroom: 1, party: .6 }),
+    start: r.w({ village: 6, forest: 2, birch: 2, market: 2, lake: 1 }), hour: r.f(18.8, 21.5), mood: r.w({ cheery: 3, sleepy: 2, curious: 2, bouncy: 2 }),
+  });
+  const cr = r.pick([[['#e0fbff', '#8fe6f5', '#4fb8dc', '#2f7fb8'], [.35, .85, 1]], [['#f6e6ff', '#cf9cf5', '#9a62d8', '#6a3aa8'], [.75, .45, 1]], [['#e4ffe9', '#8ff0b4', '#46c48a', '#2a8a6a'], [.35, 1, .6]], [['#ffe6f0', '#ff9cc4', '#dc5a98', '#a03a74'], [1, .4, .7]]]);
+  st.crystal = cr[0]; st.altLight = cr[1]; st.aurora = r.pick([['#5af0b0', '#7a6af0'], ['#4ae0d0', '#b05ae0'], ['#8af07a', '#3aa0f0'], ['#f07ab8', '#6a7af0']]);
+  st.stars = Array.from({ length: r.i(70, 130) }, () => ({ x: r.n(), y: r.n() ** 1.3, f: r.f(.4, 2.2), p: r.f(0, 6), d: r.f(0, .35), k: r.ok(.14) ? 1 : 0, c: r.pick(['#ffffff', '#dfe6ff', '#ffeecb', '#cfe8ff']) }));
+  return st;
+}
+
+class World {
+  constructor(name) {
+    this.name = name; this.st = makeStyle(name); this.seed = this.st.seed; this.r = new Rng(this.seed ^ 0x5a5a); this.segs = []; this.cache = new Map();
+    let x = -900, b = this.st.start; this.segs.push({ x0: x, x1: 900 + this.r.i(0, 500), b, mark: this.r.pick(MARKS[b]) }); this.segs[0].mx = 640;
+  }
+  grow(x) { while (this.segs[this.segs.length - 1].x1 < x + 3000) { const p = this.segs[this.segs.length - 1], b = this.r.w(NEXT[p.b]), len = this.r.i(1300, 2500); this.segs.push({ x0: p.x1, x1: p.x1 + len, b, mark: this.r.pick(MARKS[b]), mx: p.x1 + rnd(len * this.r.f(.4, .65)) }); } if (this.segs.length > 30) this.segs.splice(0, 10); }
+  seg(x) { this.grow(x); for (const s of this.segs) if (x < s.x1) return s; }
+  // blend of a numeric biome property around borders
+  val(x, key, w = 150) { const s = this.seg(x), i = this.segs.indexOf(s), v = BIOMES[s.b][key] || 0, n = this.segs[i + 1], p = this.segs[i - 1]; if (n && x > s.x1 - w) return lerp(v, BIOMES[n.b][key] || 0, .5 * smooth(s.x1 - w, s.x1, x)); if (p && x < s.x0 + w) return lerp(BIOMES[p.b][key] || 0, v, .5 + .5 * smooth(s.x0, s.x0 + w, x)); return v; }
+  pickB(x, r) { const s = this.seg(x), i = this.segs.indexOf(s), n = this.segs[i + 1], p = this.segs[i - 1], w = 170; if (n && x > s.x1 - w && r.ok(.5 * smooth(s.x1 - w, s.x1, x))) return n.b; if (p && x < s.x0 + w && r.ok(.5 * (1 - smooth(s.x0, s.x0 + w, x)))) return p.b; return s.b; }
+  get(layer, i) { const k = layer + ':' + i; let c = this.cache.get(k); if (!c) { c = this['gen_' + layer](i, new Rng(hash(this.seed, layer.charCodeAt(0), layer.length, i))); this.cache.set(k, c); if (this.cache.size > 90) { const f = this.cache.keys().next().value; this.cache.delete(f); } } else { this.cache.delete(k); this.cache.set(k, c); } return c; }
+
+  make(kind, r, x) {
+    const st = this.st; let o;
+    switch (kind) {
+      case 'house': o = house(r, st); break; case 'pine': o = pine(r, st, { snow: clamp(st.treeSnow + r.f(-.15, .15), .05, 1) }); break; case 'dwarf': o = pine(r, st, { h: r.i(18, 28), tiers: 2 }); break;
+      case 'oak': o = oak(r, st); break; case 'birch': o = birch(r, st); break; case 'bush': o = bush(r, st); break; case 'berries': o = bush(r, st, 1); break; case 'rock': o = rock(r, st); break; case 'bigrock': o = rock(r, st, 1); break;
+      case 'crystal': o = crystal(r, st); break; case 'xmas': o = xmasTree(r, st); break; case 'stall': o = stall(r, st); break; case 'hut': o = iceHut(r, st); break; case 'dock': o = dock(r); break; case 'reeds': o = reeds(r); break;
+      case 'snowman': o = snowman(r, st); break; case 'mailbox': o = mailbox(r); break; case 'fence': o = fence(r); break; case 'bench': o = bench(r, st); break; case 'woodpile': o = woodpile(r); break; case 'sled': o = sled(r); break; case 'gifts': o = gifts(r); break; case 'barrel': o = barrel(r); break;
+      case 'log': o = log(r); break; case 'campfire0': o = campfire(); break; case 'inn': o = inn(r, st); break; case 'btc': o = sign(r, st, Btc.lines()); break; case 'stump': o = stump(r); break; case 'lantern': o = lanternPost(r); break; case 'cairn': o = cairn(r); break; case 'flags': o = flags(r); break; case 'lamp': o = lamp(r, st); break; case 'strings': o = stringLights(r); break;
+      case 'sign': o = sign(r, st, r.pick(SIGNS)); break; default: o = LANDMARK[kind](r, st); if (o.note) o.s2 = sign(r, st, o.note).s;
+    }
+    o.kind = kind; o.x = x; o.ph = r.f(0, 9); return o;
+  }
+  gen_main(i, r) { // the row right behind the road
+    const N = 240, x0 = i * N, out = [], put = (k, x, by, z) => { const o = this.make(k, r, fl(x)); o.by = by; o.z = z; out.push(o); return o; };
+    let gapA = 1e9, gapB = 1e9; const s = this.seg(x0 + N / 2);
+    for (const q of this.segs) if (q.mx >= x0 && q.mx < x0 + N) { const o = put(q.mark, q.mx, q.mark === 'spring' ? 5 : 1, q.mark === 'spring' ? 1 : 0); gapA = q.mx - o.s.w / 2 - 6; gapB = q.mx + o.s.w / 2 + 6 + (o.s2 ? 30 : 0); }
+    let x = x0; while (x < x0 + N) {
+      const b = BIOMES[this.pickB(x, r)], k = r.w(b.back), o = this.make(k, r, 0), w = o.s.w;
+      if (x + w > x0 + N + 24 && (k === 'house' || k === 'stall')) { x += 14; if (r.ok(.6)) put('pine', x, 1, -1); x += 14; continue; }
+      if (x + w > gapA && x < gapB) { x = gapB; continue; }
+      o.x = fl(x + w / 2); o.by = 1; o.z = k === 'house' || k === 'stall' ? 0 : -1 + r.n() * .5; out.push(o); x += w + r.i(...b.gap);
+    }
+    x = x0 + r.i(0, 30); while (x < x0 + N) { const b = BIOMES[this.pickB(x, r)]; if ((x < gapA || x > gapB) && r.ok(.75)) put(r.w(b.front), x, 2, 1); x += r.i(...b.frontStep); }
+    x = x0 + r.i(4, 40); while (x < x0 + N) { const b = BIOMES[this.pickB(x, r)]; if (x < gapA || x > gapB) put(r.w(b.props), x, r.i(3, 4), 2); x += r.i(...b.propStep); }
+    for (let lx = x0 + 50; lx < x0 + N; lx += 120) { const b = BIOMES[this.pickB(lx, r)]; if (b.lamps) put('lamp', lx, 4, 3); }
+    if (BIOMES[s.b].strings) { put('strings', x0 + 60, 3, 2.5); put('strings', x0 + 180, 3, 2.5); }
+    return out.sort((a, b) => a.z - b.z || a.by - b.by);
+  }
+  gen_row(i, r) { // hazy second row, half speed
+    const N = 200, x0 = i * N, out = []; let x = x0; while (x < x0 + N) { const b = BIOMES[this.pickB((x - 130) / .5 + 130, r)], k = r.w(b.row), o = k === 'pine' ? { ...pine(r, this.st, { h: r.i(30, 58) }), kind: k, ph: 0 } : this.make(k, r, 0); o.x = fl(x + o.s.w / 2); o.by = 0; out.push(o); x += o.s.w * (k === 'house' ? 1.05 : .62) + r.i(0, b.lake ? 26 : 12); } return out;
+  }
+  gen_near(i, r) { // bits of foreground that slide past in front of the camera
+    const N = 260, out = []; let x = i * N + r.i(0, 80); while (x < (i + 1) * N) { const w = r.i(40, 110), h = r.i(4, 9), s = new Spr(w, h + 12, w >> 1, h), sd = r.i(0, 1e6); for (let k = 0; k < w; k++) { const t = Math.sin(Math.PI * (k + .5) / w) ** .7 * h * (.8 + noise(k / 9, sd) * .3); for (let y = fl(h - t); y < h + 12; y++) { const d = y - (h - t); s.put(k, y, SNOW[d < 1.5 ? 0 : clamp(fl(1 + d / 4 + bay(k, y)), 1, 4)]); } } const n = r.i(0, 6); for (let k = 0; k < n; k++) { const gx = r.i(fl(w * .25), fl(w * .75)), gh = r.i(3, 6); s.line(gx, h - 2, gx + r.i(-2, 2), h - 2 - gh, r.ok(.5) ? '#8a7650' : '#5b6e58'); } out.push({ s, x: x + (w >> 1), by: r.i(2, 7) }); x += w + r.i(30, 190); } return out;
+  }
+  gen_mtA(i) { return this.mount(i, .04, 74, 46, 1.15, 11); }
+  gen_mtB(i) { return this.mount(i, .09, 52, 25, .72, 12); }
+  mount(i, p, cs, base, slope, sd) {
+    const N = 128, h = 128, s = new Idx(N, h), S = this.seed + sd;
+    for (let k = 0; k < N; k++) {
+      const lx = i * N + k; let best = 0, bp = 0, bh = 0; const c0 = fl(lx / cs);
+      for (let c = c0 - 2; c <= c0 + 2; c++) { const px = (c + .2 + .6 * h01(c, S)) * cs, amp = this.val(Math.max(-800, (px - 130) / p + 130), 'mount'), ph = base * (.55 + .75 * h01(c, S, 1)) * lerp(1, amp, .85), v = ph - Math.abs(lx - px) * slope * (.75 + .5 * h01(c, S, 2)); if (v > best) { best = v; bp = px; bh = ph; } }
+      best = Math.max(best, 6) + (noise(lx / 3, S + 7) - .5) * 3.2; const top = fl(h - best);
+      for (let y = Math.max(0, top); y < h; y++) {
+        const d = y - (h - bh), side = lx < bp + (noise(y / 3.2, S + c0) - .5) * 8 + d * .12, cap = d < bh * .34 + (noise(lx / 2.4, S + 3) - .5) * bh * .3, low = (h - y) / 26;
+        s.set(k, y, low < 1 && low < bay(lx, y) * .95 ? 5 : cap ? (side ? 3 : 4) : side ? 1 : 2);
+      }
+    }
+    return s;
+  }
+  gen_hill(i, r) { // rolling treeline
+    const N = 128, h = 60, s = new Idx(N, h), S = this.seed + 21, B = x => this.val(Math.max(-800, (x - 130) / .2 + 130), 'hill'), D = x => this.val(Math.max(-800, (x - 130) / .2 + 130), 'tree'), g = x => 7 + noise(x / 38, S) * 13 * B(x) + noise(x / 11, S + 1) * 2;
+    for (let k = 0; k < N; k++) { const lx = i * N + k; for (let y = fl(h - g(lx)); y < h; y++) s.set(k, y, y < h - g(lx) + 1.4 ? 4 : (h - y) / 13 < bay(lx, y) ? 3 : 1); }
+    for (let c = fl(i * N / 5) - 3; c < (i + 1) * N / 5 + 3; c++) { if (h01(c, S, 5) > D(c * 5)) continue; const cx = c * 5 + h01(c, S, 6) * 5, th = 8 + h01(c, S, 7) * 13, by = h - g(cx) + 2; for (let y = 0; y < th; y++) { const q = y / th, hw = .5 + q * th * .24 + ((y % 4) / 4) * 1.3; for (let x = fl(cx - hw); x < cx + hw; x++) s.set(x - i * N, fl(by - th + y), (x < cx - hw + 1.2 && h01(x, y, c) < .5) || y < 1 ? 2 : 1); } }
+    return s;
+  }
+  gen_cloud(i, r) { const o = {}; for (const [k, p] of [['puffs', .62], ['flat', .5], ['cumulus', .72]]) { const s = cloudSpr(r, k), q = { s, x: r.i(0, 60), y: r.n(), t: r.n() }; o[k] = r.ok(p) ? q : null; } return o; }
+}

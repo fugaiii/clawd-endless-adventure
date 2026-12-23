@@ -1,0 +1,37 @@
+'use strict';
+/* audio: real lo-fi (HoliznaCC0, public domain) + small synthesised snow sounds. Nothing starts before a click. */
+const TRACKS = [['First Snow', 'first-snow'], ['Snow Drift', 'snow-drift'], ['Glad To Be Stuck Inside', 'glad-to-be-stuck-inside'], ['2 Hour Delay', '2-hour-delay'], ['Morning Coffee', 'morning-coffee'], ['Creature Comforts', 'creature-comforts'], ['Clouds', 'clouds'], ['Foggy Headed', 'foggy-headed'], ['Vintage', 'vintage'], ['Everything You Ever Dreamed', 'everything-you-ever-dreamed'], ['A Little Shade', 'a-little-shade'], ['Blue Skies', 'blue-skies'], ['Letting Go Of The Past', 'letting-go-of-the-past'], ['Waves', 'waves'], ['Keeping Cool', 'keeping-cool']];
+const Snd = {
+  ctx: null, music: 6, sfx: 6, order: [], at: -1, el: null, muff: false, blobs: new Map(), title: '',
+  setOrder(seed) { const r = new Rng(seed ^ 0x77), rest = r.shuffle(TRACKS.slice(1)); this.order = r.ok(.5) ? [TRACKS[0], ...rest] : [rest[0], TRACKS[0], ...rest.slice(1)]; },
+  unlock() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = this.ctx = new AC();
+    this.mg = c.createGain(); this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 18000; this.mg.connect(this.lp).connect(c.destination); this.sg = c.createGain(); this.sg.connect(c.destination);
+    const n = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const w = c.createBufferSource(); w.buffer = n; w.loop = true; this.wf = c.createBiquadFilter(); this.wf.type = 'bandpass'; this.wf.frequency.value = 320; this.wf.Q.value = .8; this.wg = c.createGain(); this.wg.gain.value = 0; w.connect(this.wf).connect(this.wg).connect(this.sg); w.start();
+    this.levels(); if (this.music) this.next();
+  },
+  levels() { if (!this.ctx) return; const t = this.ctx.currentTime; this.mg.gain.setTargetAtTime((this.music / 10) ** 1.6 * .9, t, .15); this.sg.gain.setTargetAtTime((this.sfx / 10) ** 1.6 * 1.1, t, .1); if (this.el) { if (!this.music) this.el.pause(); else if (this.el.paused) this.el.play().catch(() => { }); } else if (this.music) this.next(); },
+  async next(dir = 1) {
+    if (!this.ctx || !this.order.length) return; const job = this.job = (this.job || 0) + 1; this.at = mod(this.at + dir, this.order.length); const [title, file] = this.order[this.at]; this.title = title; UI.track();
+    let src = 'music/' + file + '.mp3', viaBlob = false; try { const r = await fetch(src); if (!r.ok) throw 0; src = URL.createObjectURL(await r.blob()); viaBlob = true; } catch (e) { } if (job !== this.job) return;
+    if (this.el) { const o = this.el, g = this.eg; g && g.gain.setTargetAtTime(0, this.ctx.currentTime, .5); setTimeout(() => { o.pause(); if (o.src.startsWith('blob:')) URL.revokeObjectURL(o.src); }, 2000); }
+    const el = this.el = new Audio(); el.src = src; if (viaBlob) { const g = this.eg = this.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, this.ctx.currentTime, .8); this.ctx.createMediaElementSource(el).connect(g).connect(this.mg); } else { this.eg = null; el.volume = (this.music / 10) ** 1.6 * .9; }
+    el.onended = () => { if (el === this.el) this.next(); }; el.onerror = () => { if (el === this.el && (this.fails = (this.fails || 0) + 1) < 4) this.next(); }; if (this.music) el.play().catch(() => { });
+  },
+  hold(on) { if (!this.ctx) return; if (on) { this.ctx.suspend(); if (this.el) this.el.pause(); } else { this.ctx.resume(); if (this.el && this.music) this.el.play().catch(() => { }); } },
+  door() { this.hiss(380, 2, .3, .07, { to: 700, a: .08 }); this.tone(170, .22, .04, { to: 240, type: 'triangle' }); },
+  muffle(on) { if (!this.ctx || on === this.muff) return; this.muff = on; this.lp.frequency.setTargetAtTime(on ? 1100 : 18000, this.ctx.currentTime, on ? 1.4 : .5); },
+  windStep() { if (!this.ctx) return; const v = Math.abs(W0.wind) * .5 + Math.abs(W0.gust) * .8, t = this.ctx.currentTime; this.wg.gain.setTargetAtTime(document.hidden ? 0 : .02 + v * .11, t, .6); this.wf.frequency.setTargetAtTime(240 + v * 420, t, .8); },
+  ok() { return this.ctx && this.sfx > 0 && this.ctx.state === 'running' && !document.hidden; },
+  hiss(f, q, len, v, o = {}) { if (!this.ok()) return; const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createBufferSource(); s.buffer = this.noise; const b = c.createBiquadFilter(); b.type = o.type || 'bandpass'; b.frequency.setValueAtTime(f, t); if (o.to) b.frequency.exponentialRampToValueAtTime(o.to, t + len); b.Q.value = q; const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.a || .005)); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(b).connect(g).connect(this.sg); s.start(t, Math.random()); s.stop(t + len + .05); },
+  tone(f, len, v, o = {}) { if (!this.ok()) return; const c = this.ctx, t = c.currentTime + (o.at || 0), s = c.createOscillator(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + len); const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + (o.a || .008)); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(g).connect(this.sg); s.start(t); s.stop(t + len + .05); },
+  stepSound(hard, ice) { const k = .9 + Math.random() * .25; if (ice) { this.hiss(3800 * k, 3, .05, .05); this.tone(900 * k, .03, .008); return; } this.hiss(1500 * k, 1.1, .07, hard ? .13 : .085); this.hiss(3100 * k, 1.6, .06, hard ? .07 : .05, { at: .035 }); },
+  talk(p, n) { for (let i = 0; i < n; i++) this.tone((330 + Math.random() * 120) * p, .05, .03, { type: 'triangle', at: i * .065 }); },
+  pop(p = 1) { this.tone(260 * p, .11, .1, { to: 620 * p }); }, key() { this.hiss(2600 + Math.random() * 1400, 4, .025, .045); }, crackle() { this.hiss(1200 + Math.random() * 2600, 6, .02 + Math.random() * .03, .1); },
+  chime(o = 1) { [0, 4, 7, 12].forEach((n, i) => this.tone(660 * o * 2 ** (n / 12), .7, .035, { at: i * .07 })); }, thud(v = 1) { this.tone(120, .16, .22 * v, { to: 48 }); this.hiss(700, .7, .12, .12 * v); }, sneeze() { this.hiss(2400, .7, .22, .2, { to: 700 }); }, slip(v = 1) { this.tone(900, .5, .05 * v, { to: 190 }); },
+  skate() { this.hiss(5200, 1.4, .34, .028, { a: .12, to: 3200 }); }, gust() { this.hiss(420, .8, 2.2, .2, { a: .7, to: 900 }); }, chirp() { [0, .11, .2].forEach((a, i) => this.tone(2300 + i * 260, .07, .035, { to: 3100, at: a })); },
+  bells() { for (let i = 0; i < 26; i++) this.tone(2100 + (i % 2) * 420, .16, .02 * Math.sin(Math.PI * i / 26), { at: i * .19 }); }, train() { [370, 466, 554].forEach(f => { this.tone(f, 1.1, .018, { a: .1, at: .8 }); this.tone(f, 1.7, .018, { a: .1, at: 2.1 }); }); for (let i = 0; i < 34; i++) this.hiss(420, 1, .12, .03 * Math.sin(Math.PI * i / 34), { at: i * .24 }); },
+  ufo() { for (let i = 0; i < 12; i++) this.tone(420 + (i % 2) * 90, .6, .018, { at: 2 + i * .5, to: 470 }); }, boom() { this.tone(90, .5, .1, { to: 36 }); this.hiss(900, .5, .6, .05, { to: 200, at: .03 }); }, glitch() { for (let i = 0; i < 8; i++) this.tone(120 + Math.random() * 900, .05, .03, { type: 'square', at: i * .11 }); },
+};
