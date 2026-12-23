@@ -30,7 +30,9 @@ Winter and spring are finished. **Next up: summer and autumn** (see "What's next
 14. **Animals must be seen.** They stand or run in front of the trees (`animal()` puts them at `z` 2.7), never behind. They wear colours that show up on snow and have a shadow.
 15. **No empty gaps in the settings.** Messages (`UI.note`) borrow the stats line and give it back.
 16. **The live bitcoin price costs the viewer's own Claude usage** inside claude.ai: only on a click, once a day at most, never retried by itself. On GitHub Pages it is a free public API.
-17. **Speech bubbles stand still.** They only ever move up while somebody talks, never down and up with his steps (`Bubbles.draw`, `dev/bubble.js`).
+17. **Speech bubbles stand still and stay low.** Never up and down with his steps, and right above whoever talks. An answer replaces the line before it instead of being stacked on top. Friends talk beside him if there's room, over his hat if not (`Bubbles`, `dev/bubble.js` checks both).
+18. **Nobody teleports.** Clawd moves into a pose and out of it again. Zen is the official emoji frame by frame (`ZEN`, `ZEN_IN`, `ZEN_BREATH`, `ZEN_OUT`) and lasts 45 to 80 seconds.
+19. **Small friends come to him** (`hopIn`), they don't wait on the road like statues.
 
 ## How it works
 Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sharing globals, loaded in this order:
@@ -79,7 +81,7 @@ Needs Playwright with Chromium. Serve the folder first: `python3 -m http.server 
 - `node dev/bar.js` for the bar, `node dev/steps.js` for footstep sync, `node dev/ui.js` for the settings on a phone and a PC
 - `node dev/poke.js` for poking, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory, `node dev/bubble.js` for jumping bubbles, `node dev/wear.js` for hats, coats and umbrellas in every pose, `node dev/season.js` for the calendar in seven time zones and changing seasons by hand
 - All of them take another port: `PORT=8792 node dev/fuzz.js 1`. Each needs about a minute or less, so run a few side by side
-- `node dev/shots.js ... out.png`, then LOOK at the picture. Most visual bugs were only found that way.
+- `node dev/shots.js ... out.png` for whole screens, `node dev/closeup.js` for a film strip of any act or event, then LOOK at the picture. Most visual bugs were only found that way.
 
 Claude can't hear audio: measure what can be measured and say so.
 
@@ -114,6 +116,6 @@ Claude can't hear audio: measure what can be measured and say so.
 
 ## What's next
 - **Summer and autumn.** Add them to `Season.list`, `green()` needs a second axis then (green is only "how melted").
-- **Summer, decided by the owner:** it is both, and the seed decides how much. Some Clawds love it (beach, ice cream, swimming), some hate it (complaining in the shade, looking for a fan). New Clawdia events for summer too. Fishing and the basket stay in summer.
+- **Summer, decided by the owner:** it is both, and the seed decides how much. Some Clawds love it (beach, ice cream, swimming), some hate it (complaining in the shade, looking for a fan, hissing at the sun like a proper goblin: the owner's own words). New Clawdia events for summer too. Fishing and the basket stay in summer.
 - Ideas for later: a beach with sandcastles and a tide, sunflower fields, fireflies in a jar, a campsite, a harbour town, sharing one ice cream with Clawdia, a night swim, a pumpkin patch, a foggy autumn forest, piles of leaves to jump into, a corn maze, a harvest market.
 - A southern sky could get its own constellations, like the Southern Cross.

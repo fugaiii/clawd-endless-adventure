@@ -88,13 +88,15 @@ function clawd(f, o = {}) {
   }
 }
 
-// the cross-legged pose, traced from the official zen emoji (24 x 14)
-const ZEN = [
-  '....OOOOOOOOOOOOOOOO....', '....OOOOOOOOOOOOOOOO....', '....OKOOKOOOOOOKOOKO....', '.OOOOOKKOOOOOOOOKKOOOOO.', 'O.OOOOOOOOOOOOOOOOOOOO.O',
-  'OOOOOOOOOOOOOOOOOOOOOOOO', 'OOOOOOOOOOOOOOOOOOOOOOOO', '....OOOOOOOOOOOOOOOO....', '....OOOOOOOOOOOOOOOO....', '....OOOOOOOOOOOOOOOO....',
-  '...OOOoOOOooooOOOoOOO...', '..OOOooOOooooooOOooOOO..', '..OOOOoOOOOooOOOOoOOOO..', '...OOO..OOO..OOO..OOO...',
-];
-function zenPose(f, x, y, map) { f.art(ZEN, x - 4, y, { map }); return { x, y, w: 16, h: 12, hx: x + 8, top: y, view: 'front', shade: 'o', lh: [x - 4, y + 5], rh: [x + 20, y + 5] }; }
+// the cross-legged pose, traced frame by frame from the official zen emoji (24 wide). he folds his legs, sits, closes his eyes, forms the gesture, breathes
+const ZENL = ['...OOOoOOOooooOOOoOOO...', '..OOOooOOooooooOOooOOO..', '..OOOOoOOOOooOOOOoOOOO..', '...OOO..OOO..OOO..OOO...'], ZEN = (() => {
+  const B = '....OOOOOOOOOOOOOOOO....', W = 'OOOOOOOOOOOOOOOOOOOOOOOO', e1 = '....OKOOKOOOOOOKOOKO....', a1 = '.OOOOKOOKOOOOOOKOOKOOOO.', e2 = '....OOKKOOOOOOOOKKOO....', a2 = '.OOOOOKKOOOOOOOOKKOOOOO.', g = 'O.OOOOOOOOOOOOOOOOOOOO.O', g2 = 'O.OOOOKKOOOOOOOOKKOOOO.O', D = '.OOOOOOOOOOOOOOOOOOOOOO.', L = ZENL;
+  return { fold: [B, B, e2, e2, W, W, W, W, B, B, '...OOOoOOOOOOOOOOoOOO...', '...OOooOOooooooOOooOO...', '...OOO.OOO....OOO.OOO...', '....OO..OO....OO..OO....'], sit: [B, B, e1, e2, D, D, D, D, B, B, ...L], h0: [B, B, e1, a2, '..OOOOOOOOOOOOOOOOOOOO..', W, W, B, B, B, ...L], h1: [B, B, a1, g2, W, W, B, B, B, B, ...L],
+    rest: [B, B, e1, a2, g, W, W, B, B, B, ...L], up1: [B, B, e1, a2, g, W, W, B, B, B, B, ...L], up2: [B, e1, a2, g, W, W, B, B, B, B, B, ...L], down: [B, e1, a2, g, W, W, B, B, B, B, ...L], slit: [B, B, B, '.OOOOKKKKOOOOOOKKKKOOOO.', g, W, W, B, B, B, ...L], open: [B, B, e2, a2, g, W, W, B, B, B, ...L] };
+})();
+const ZEN_IN = [[.16, 'fold'], [.18, 'sit'], [.16, 'h0'], [.16, 'h1']], ZEN_BREATH = [[.84, 'rest'], [.26, 'up1'], [.5, 'up2'], [.16, 'down']], ZEN_OUT = [[.08, 'slit'], [.5, 'open'], [.16, 'fold']];   // seconds, as in the original
+const zenBreath = t => seqAt(mod(t, 1.76), ZEN_BREATH);
+function zenPose(f, x, y, map, k = 'rest') { const a = ZEN[k], top = y + 14 - a.length, e = k === 'up2' || k === 'down' ? 1 : 2, ay = top + e + 3; f.art(a, x - 4, top, { map }); return { x, y: top, w: 16, h: 12, hx: x + 8, top, view: 'front', shade: 'o', lh: [x - 4, ay], rh: [x + 20, ay] }; }
 
 // ---------------------------------------------------------------- hats: [art, rows it sinks onto the head, x nudge]
 const HATS = {

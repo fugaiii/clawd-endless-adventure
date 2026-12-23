@@ -83,6 +83,15 @@ The owner recorded ten animations from claude.dev and wanted Clawd to do them: s
 | Waving with an umbrella crashed the game | the new poses say where his hands are |
 | Clawdia walked by while he was still busy pulling out the rose | he waits for her first (`await`) |
 
+## Bug reports from the phone (23 December 2026, night)
+| Bug | Fix |
+|---|---|
+| Dialogues hung far too high | that was the fix for the jumping bubbles: answers were stacked on the line before and never came down again. An answer now takes its place |
+| A strange cloud like a plank | the thin clouds were 3 pixels high with cut-off ends, now they are long lenses that thin out |
+| Clawdia held her book the wrong way around (Clawd too) | whoever reads towards us shows the cover (`openBook`), and turns a page now and then |
+| The bunny waited like a statue | it comes hopping, and two shy hops closer (`hopIn`), also when it found his hat |
+| He teleported into the zen pose | redrawn from the official zen emoji, frame by frame, both ways |
+
 ## Decisions worth keeping
 - The software renderer exists for the look: one pixel grid for everything, lamps that really light snow and trees, dithered falloff. About 4 ms a frame at 1080p, capped at 30 fps to save battery.
 - Clawd is drawn unlit, always in his true orange.

@@ -140,19 +140,24 @@ const Scene = {
 // ---------------------------------------------------------------- speech bubbles, drawn after lighting so they stay readable
 const Bubbles = {
   list: [],
-  say(who, text, o = {}) { if (Cfg.study) return 1; this.list = this.list.filter(b => b.who !== who); const lines = text.split('\n').flatMap(l => wrapText(l, o.max || 104)), n = text.length; const b = { who, lines, n, t: 0, dur: o.dur || 1.5 + n * .062, c: o.c || (who === Clw ? 'B' : '#fbf6ea'), ink: o.ink || (who === Clw ? '#000000' : '#33211a'), shake: o.shake }; this.list.push(b); Snd.talk(who === Clw ? 1.25 : (who.pitch || .8), Math.min(8, n)); return b.dur; },
+  say(who, text, o = {}) { if (Cfg.study) return 1; this.list = this.list.filter(b => b.who !== who && b.t < b.dur * .7);   // an answer takes the place of what was just said, it isn't stacked on top
+    const lines = text.split('\n').flatMap(l => wrapText(l, o.max || 104)), n = text.length; const b = { who, text, lines, n, t: 0, dur: o.dur || 1.5 + n * .062, c: o.c || (who === Clw ? 'B' : '#fbf6ea'), ink: o.ink || (who === Clw ? '#000000' : '#33211a'), shake: o.shake }; this.list.push(b); Snd.talk(who === Clw ? 1.25 : (who.pitch || .8), Math.min(8, n)); return b.dur; },
   step(dt) { for (const b of this.list) b.t += dt; this.list = this.list.filter(b => b.t < b.dur && !b.who.dead); },
   clear(who) { this.list = this.list.filter(b => b.who !== who); },
   draw() {
     const { W, H, out } = F, px = (x, y, c) => { if (x >= 0 && y >= 0 && x < W && y < H) out[y * W + x] = c; };
     const used = [];
     for (const b of this.list) {
-      const [hx, hy] = b.who.head(), tw = Math.max(...b.lines.map(textW)), w = tw + 9, h = b.lines.length * 9 + 5; let x = fl(clamp(hx - 7, 3, W - w - 3)), y = fl(hy - h - 5); if (y < 2) y = 2; if (b.shake) x += fl(b.t * 20) % 2; if (hx < -30 || hx > W + 30) continue;
-      if (b.who !== Clw && !Clw.hidden && x < Clw.x + 11 && x + w > Clw.x - 11 && y + h > Clw.hd[1] - 3) y = Math.max(2, fl(Clw.hd[1] - h - 5));   // small friends talk over his hat, not on it
-     
-      const y0 = y; for (const u of used) if (x < u.x + u.w + 2 && x + w + 2 > u.x && y < u.y + u.h + 5 && y + h + 5 > u.y) y = u.y - h - 5; if (y < 2) y = y0; 
-      // he bobs with every step and small friends hop, the bubble doesn't: it only ever moves up, unless whoever talks really sat down
-      if (b.H !== H || y < b.y) { if (b.H !== H) b.hy = hy; b.H = H; b.y = y; b.low = 0; } else if (hy > (b.hy ?? hy) + 9) { if (++b.low > 12) { b.y = y; b.hy = hy; b.low = 0; } } else b.low = 0; b.hy = Math.min(b.hy ?? hy, hy); y = b.y; used.push({ x, y, w, h });
+      const [hx, hy] = b.who.head(); if (hx < -30 || hx > W + 30) continue; if (b.H !== H) { b.H = H; b.y = undefined; b.win = []; b.lift = undefined; }
+      const size = () => { w = Math.max(...b.lines.map(textW)) + 9; h = b.lines.length * 9 + 5; }; let w, h; size(); let x = fl(clamp(hx - 7, 3, W - w - 3)), y = fl(hy - h - 5); if (b.shake) x += fl(b.t * 20) % 2;
+      if (b.who !== Clw && !Clw.hidden) { // small friends: beside him if there's room, over his hat if not. never on it. decided once, looking ahead to where they'll be when they're done talking
+        const L = Clw.x - 12, R = Clw.x + 12, low = () => y + h > Clw.hd[1] - 3, side = q => q > Clw.x ? (Math.max(q - 7, R) + w + 3 <= W && q - 2 >= R ? Math.max(q - 7, R) : null) : (Math.min(q - 7, L - w) >= 3 && q + 5 <= L ? Math.min(q - 7, L - w) : null), rel = (b.who.vx || 0) - W0.speed;
+        if (b.lift === undefined) { if (low() && side(hx) === null && hx > R && Math.abs(rel) < 1 && W - R - 3 >= 58) { const l = wrapText(b.text, W - R - 12); if (l.length < 4 && Math.max(...l.map(textW)) + 12 <= W - R) { b.lines = l; size(); y = fl(hy - h - 5); } } b.lift = low() && (side(hx) === null || side(hx + rel * (b.dur - b.t)) === null); }
+        if (low() && !b.lift) { const q = side(hx); if (q === null) b.lift = true; else x = fl(q); } if (b.lift) y = Math.min(y, fl(Clw.hd[1] - h - 5));
+      }
+      if (y < 2) y = 2; const y0 = y; for (const u of used) if (x < u.x + u.w + 2 && x + w + 2 > u.x && y < u.y + u.h + 5 && y + h + 5 > u.y) y = u.y - h - 5; if (y < 2) y = y0;
+      // he bobs with every step and small friends hop, the bubble doesn't: it keeps the highest spot of the last .7 seconds, and only sinks, slowly, once there's really room below
+      b.win.push(y); if (b.win.length > 21) b.win.shift(); const top = Math.min(...b.win); if (b.y === undefined || top < b.y) b.y = top; else if (top > b.y + (b.sink ? 0 : 3)) { b.sink = 1; b.y++; } else b.sink = 0; y = b.y; used.push({ x, y, w, h });
       const c = C(b.c), ink = C(b.ink), pop = b.t < .07 ? 2 : 0;
       for (let j = pop; j < h - pop; j++) for (let i = pop; i < w - pop; i++) { if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1)) continue; px(x + i, y + j, c); }
       const tx = fl(clamp(hx - 2, x + 3, x + w - 7)); for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - j; i++) px(tx + i, y + h - pop + j, c);

@@ -92,6 +92,15 @@ const HEIGHT = { penguin: 14, linus: 24, rms: 24, gnu: 14, villager: 24, kid: 20
 const PITCH = { penguin: 1.05, kid: 1.5, gnu: .5, rms: .7, linus: .85, villager: .8, snowman: .95, fox: 1.2, bunny: 1.7, cat: 1.4, duck: 1.3, owl: .75, goat: .9, deer: 1, yeti: .4, santa: .6, panda: 1.35, monkey: 1.1, moose: .45, wolf: .7, otter: 1.4, seal: .9, raccoon: 1.2, dog: 1.15, sheep: .95, capywalk: .55, crab: 1.45 };
 
 // runs f after `sec` seconds of world time. pausing pauses it, a new world forgets it
+// small friends come hopping down the road to meet him, three hops and a look around. nobody waits for him like a statue
+const hopIn = (a, stop, go) => {
+  const A = Clw.appt = { x: Infinity, go }; let st = 0, n = 0; Clw.mode = null; a.hop = 5; a.t = 0;
+  a.think = dt => {
+    const landed = mod(a.t * 2.5, 1) < dt * 2.5;   // one hop is .4 s. only stop on the ground
+    if (st === 0) { if (Clw.appt !== A) { st = 2; a.vx = 44; return; } if (landed) a.vx = mod(a.t + .01, 2) < 1.2 ? -21 : 0; if (landed && a.x - Clw.wx <= stop) { st = 1; a.vx = 0; A.x = Clw.wx; } }
+    else if (st === 1) { if (Clw.appt === A) return; if (!['amazed', 'regain'].includes(Clw.act)) { st = 2; if (!a.vx) a.vx = 44; return; } if (a.vx > 0) { st = 2; return; } if (a.vx && landed) a.vx = 0; else if (!a.vx && Clw.t > [1.1, 2.3, 99][n]) { n++; a.t = 0; a.vx = -14; } }   // two shy hops closer
+  };
+};
 const later = (sec, f) => { W0.timers.push([W0.t + sec, f]); };
 function groundShadow(x, y, w) { for (let j = 0; j < 2; j++) { const h = w * (j ? .36 : .5), yy = y + j; if (yy < 0 || yy >= F.H) continue; for (let i = Math.ceil(-h); i < h; i++) { const xx = x + i; if (xx < 0 || xx >= F.W) continue; const q = yy * F.W + xx; F.col[q] = mixc(F.col[q] | 0xff000000, '#5f74ac', .38); } } }
 function critter(kind, o = {}) { // generic walker/hopper
@@ -201,7 +210,7 @@ const EV = {
   dump() { const o = near(['pine', 'oak'], 20, 200); if (o) book(o.x, () => Clw.start('dump')); },
   read() { const o = near(['sign'], 50, 420); if (!o) return EV.hum(); book(o.x - o.s.w / 2 - 14, () => Clw.start('read')); },
   bunny() { // it's so round. he's so amazed.
-    const kind = R0.pick(['bunny', 'bunny', 'squirrel']), a = critter(kind, { by: 9, z: 5.5, face: -1 }); a.think = () => { if (!a.vx && !Clw.appt && Clw.act !== 'amazed') a.vx = 44; }; book(a.x - 30, () => { Clw.start('amazed', { after: () => { a.vx = 44; return R0.ok(.5) ? 'wave' : null; } }); Snd.chime(1); if (R0.ok(.35)) later(1.3, () => Clw.act !== 'walk' && Bubbles.say(Clw, R0.pick(['he is so round...', 'hello, tiny sir!', 'O_O', 'small friend!!', 'i would die for it.']))); });
+    const a = critter(R0.pick(['bunny', 'bunny', 'squirrel']), { by: 9, z: 5.5, face: -1 }); hopIn(a, 36, () => { Clw.start('amazed', { after: () => { a.t = 0; a.vx = 44; return R0.ok(.5) ? 'wave' : null; } }); Snd.chime(1); if (R0.ok(.35)) later(1.3, () => Clw.act !== 'walk' && Bubbles.say(Clw, R0.pick(['he is so round...', 'hello, tiny sir!', 'O_O', 'small friend!!', 'i would die for it.']))); });
   },
   talk() {
     const b = BIOMES_AT(), home = { goat: 'pass', deer: 'forest birch', moose: 'forest pass lake', sheep: 'pass village birch', raccoon: 'village market forest', wolf: 'forest pass crystal', otter: 'lake', seal: 'lake', capywalk: 'bamboo market', crab: 'lake market village', dog: 'village market birch city meadow', hedgehog: 'forest birch meadow village', frog: 'lake forest bamboo meadow', pigeon: 'city market', yeti: 'pass forest crystal', owl: 'forest birch village crystal' };
@@ -216,7 +225,7 @@ const EV = {
     const D = { x: x + o.door, by: 1, z: .6, keep: 1, open: 0, lit: 0, zzz: 0, step() { if (this.x - W0.cam < -100) this.dead = 1; }, draw(q, sx, sy) { innDoor(q, sx, sy, o); } }; W0.actors.push(D);
     const go = () => Clw.start('inn', { door: D, night, L: R0.f(45, 85), already: now }); if (now) { W0.cam = D.x - Clw.x; go(); } else book(D.x, go);
   },
-  zen() { book(Clw.wx + 20, () => Clw.start('zen', { dur: R0.f(18, 30) })); },
+  zen() { book(Clw.wx + 20, () => Clw.start('zen', { dur: R0.f(45, 80) })); },
   camp(night, now) { // the fire sits behind the path, so he walks past it and not through it
     const l = ahead('log', 6, now ? Clw.x - F.W : 34, 4, 38), o = W0.world.make('campfire0', R0, l.x + 24); o.by = 6; o.z = 4.2; clearSpot(o.x, 14); W0.extras.push(o); const seat = seatOf(l), sleep = { seat, sx: l.x, blanket: night ? 1 : R0.ok(.35), dur: R0.f(36, 60), night, already: 1 }, nap = night || R0.ok(.5);
     if (now) { W0.cam = l.x - Clw.x; Clw.start('nap', sleep); } else book(l.x - 14, () => Clw.start('camp', { seat, sx: l.x, up: climbs(l), stay: nap ? 1 : 0, nextArgs: nap ? sleep : null }));
@@ -282,7 +291,7 @@ function foundHat(k, hat) {
   else if (k === 'seat') { const o = ahead(R0.pick(SEAT[BIOMES_AT()]), 6, 34, 3.8), h = mk(o.x, F.GY + 6 - (o.kind === 'log' ? 6 : 7), { z: 3.9 }); claim(h, o.x - 24); }
   else if (k === 'sign') { const o = W0.world.make('sign', R0, fl(W0.cam + W + 40)); o.x = spot(o.x, o.s.w / 2 + 4); o.by = 5; o.z = 3.5; clearSpot(o.x, o.s.w / 2 + 4); W0.extras.push(o); const h = mk(o.x, F.GY + 5 - o.s.h + 4, { z: 3.6 }); claim(h, o.x - o.s.w / 2 - 10); }
   else if (k === 'bird') { let st = 0; mk(W0.cam + W + 20, 24, { z: 6, keep: 1, t: 0, step(dt) { this.t += dt; const tx = W0.cam + Clw.x, ty = F.GY - 8; if (!st) { const dx = tx - this.x; this.x += Math.sign(dx) * Math.min(Math.abs(dx), 44 * dt) + W0.speed * dt; this.y += (Math.min(ty - 26, F.GY - 40) - this.y) * dt; if (Math.abs(dx) < 3) st = 1; } else { this.x = tx; this.y += 70 * dt; if (this.y >= ty) { this.dead = 1; if (Clw.lost) { Clw.hat = hat; Clw.lost = null; Snd.chime(); burst(Clw.wx, F.GY - 10, 10, { c: ['#ffe25c', '#fff'], g: 10 }); if (Clw.act === 'walk') Clw.setMode('happy', 4); } } } }, over(q, sx) { }, draw(q, sx) { F.blit(sp, sx, fl(q.y), 0); if (!st) F.blit(CR.bird[1 + fl(q.t * 9) % 2], sx, fl(q.y) - 13, 0, { flip: 1 }); } }); const b0 = Snd.chirp; b0.call(Snd); }
-  else if (k === 'bunny') { const b = critter('bunny', { by: 9, z: 4.8, face: -1 }), h = mk(b.x, 0, { z: 4.9, step() { if (b.dead) this.dead = 1; if (Clw.act !== 'regain') { this.x = b.x - 3; this.y = F.GY + 9 - 3 + Math.round(Math.sin(W0.t * 5)); } } }); b.think = () => { if (!b.vx && !Clw.appt && Clw.act !== 'regain') b.vx = 46; }; book(b.x - 28, () => { Clw.start('regain', { o: h, hat }); later(2.4, () => { b.vx = 46; }); }); }
+  else if (k === 'bunny') { const b = critter('bunny', { by: 9, z: 4.8, face: -1 }), h = mk(b.x, 0, { z: 4.9, step() { if (b.dead) this.dead = 1; if (Clw.act !== 'regain') { this.x = b.x - 3; this.y = F.GY + 9 - 3 + Math.round(Math.sin(W0.t * 5)); } } }); hopIn(b, 30, () => { Clw.start('regain', { o: h, hat }); later(2.4, () => { b.t = 0; b.vx = 46; }); }); }
   else { const who = R0.pick(['villager', 'penguin', 'kid', 'fox', isSpring() ? 'hedgehog' : 'santa']), a = converse({ w: who, L: [R0.pick(['excuse me! is this yours?', 'hey! you dropped this!', 'found a hat! know anyone?']), '>my HAT!!', '@'] }), h = mk(a.x, 0, { z: 4.6, step() { if (a.dead) this.dead = 1; if (Clw.act !== 'regain') { this.x = a.x + (who === 'fox' ? 6 : 0); this.y = F.GY + a.by - (HEIGHT[who] || 14) + 3; } } }); a.give = () => { if (Clw.act === 'walk') Clw.start('regain', { o: h, hat }); }; }
 }
 // the inn's front door: two leaves that swing open over a warm hallway, plus the upstairs window
