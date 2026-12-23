@@ -71,6 +71,18 @@ The owner's answers are in `CLAUDE.md` under "Seasons". New biomes: cherry grove
 | He left the lookout just before sunset and never stopped to look | the road bends later, the lookout is longer, and he waits for the good part |
 | Flowers and snow patches turned into stripes after a long walk | the ground near the camera uses real perspective now |
 
+## The official moves (23 December 2026, evening)
+The owner recorded ten animations from claude.dev and wanted Clawd to do them: skating, spinning, waving hello, a present, a rainbow, a heart, a rose, a basket, fishing, being bashful and a sparkler. They were read frame by frame and redrawn in code (`js/moves.js`). Also new: the traced Santa hat, the exact blush for both, a rainbow in the sky after rain, more scenes with Clawdia, wisteria, tulips and gingerbread lane, steam and brakes for the train. All other hats got a little smaller and flatter.
+
+| Bug found on the way | Fix |
+|---|---|
+| Speech bubbles jumped up and down while he walked | they were lifted over his hat, and his hat bobs with every step. Now they only move up |
+| His eyes grew when he looked at Clawdia and went under his hat | always the normal eyes, and `drawHat` puts them back on top |
+| Santa hats, bobble hats, wreaths and Christmas lights in spring | `XMAS`, `Spr.warm`, and he changes hats within seconds |
+| Slow animals walking right were sometimes gone before you saw them (9 of 120 snails) | they only count as gone after they've been on screen |
+| Waving with an umbrella crashed the game | the new poses say where his hands are |
+| Clawdia walked by while he was still busy pulling out the rose | he waits for her first (`await`) |
+
 ## Decisions worth keeping
 - The software renderer exists for the look: one pixel grid for everything, lamps that really light snow and trees, dithered falloff. About 4 ms a frame at 1080p, capped at 30 fps to save battery.
 - Clawd is drawn unlit, always in his true orange.

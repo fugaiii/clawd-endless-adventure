@@ -10,7 +10,7 @@ function resize() {
 }
 function loadWorld(name, keep) {
   const w = W0.world = new World(name); W0.st = w.st; W0.cam = keep ? keep.cam : 0; W0.hour = keep ? keep.hour : w.st.hour; W0.extras = []; W0.actors = []; W0.prints = []; W0.fx = []; W0.auroraT = 0; W0.aurora = 0; W0.aurC = null; W0.timers = []; W0.rain = 0; W0.wet = 0; Wear.kind = null; Wear.said = 0; Train.line = null; Crush.who = null; Crush.blush = 0; Clw.snz = null; Clw.tissue = 0; W0.g = w.val(W0.cam + Clw.base, 'g', 500); Sky.con = null; Clouds.snap = 1; Clouds.clear = 0; Sky.key = ''; UI.turn && UI.newTurn();
-  Bubbles.list = []; Object.assign(Clw, { hidden: 0, appt: null, lost: null, mode: null, annoy: 0, react: null, snow: 0, x: Clw.base, hat: keep ? keep.hat : W0.g > .5 ? w.st.hat2 : w.st.hat }); Clw.start('walk'); Dir.reset(w, W0.cam); Snd.setOrder(w.seed); if (Clock.shouldSleep()) EV.bed(1);
+  Bubbles.list = []; Object.assign(Clw, { hidden: 0, appt: null, lost: null, mode: null, annoy: 0, react: null, snow: 0, x: Clw.base, hat: keep ? keep.hat : W0.g > .5 ? w.st.hat2 : w.st.hat }); Clw.start('walk'); Bow.t = Bow.his = Bow.was = 0; Wear.wide = 0; if (!keep && !Cfg.study) Clw.start('hello'); Dir.reset(w, W0.cam); Snd.setOrder(w.seed); if (Clock.shouldSleep()) EV.bed(1);
   const f = document.getElementById('world'); if (f) f.value = name; document.getElementById('fade').animate([{ opacity: 1 }, { opacity: 0 }], { duration: keep ? 0 : 900, easing: 'steps(9)' });
 }
 function weather(dt) {

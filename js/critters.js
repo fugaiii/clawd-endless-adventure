@@ -730,7 +730,7 @@ CR.snowfox = ART.fox.map(a => sprOf(a, { map: { 1: '#e6ecf7', W: '#ffffff', k: '
 // bundled-up townsfolk, about 24 tall. opts can pin a look for the regulars
 function villager(r, o = {}) {
   const coat = o.coat || r.pick(['#3f6fae', '#a8434a', '#4a7d5a', '#7a5aa8', '#c98a3e', '#3e6e78', '#8a5a48', '#5a5f86']), skin = o.skin || r.pick(['#f2c9a4', '#e0ac82', '#b97f58', '#8a5a40', '#f6d7bd']);
-  const hair = o.hair || r.pick(['#3a2a26', '#6b4030', '#a8713e', '#1f1b24', '#c7c3cc', '#b5532e']), scarf = o.scarf || r.pick(['#d64a4a', '#f0c050', '#e8e2ee', '#5ab07a', '#ec8ab0']), hat = o.hat ?? r.i(0, 3), kid = o.kid;
+  const hair = o.hair || r.pick(['#3a2a26', '#6b4030', '#a8713e', '#1f1b24', '#c7c3cc', '#b5532e']), scarf = o.scarf || r.pick(['#d64a4a', '#f0c050', '#e8e2ee', '#5ab07a', '#ec8ab0']), warm = W0.g > .5, hat = o.hat ?? (warm ? [0, 0, 2, 0][r.i(0, 3)] : r.i(0, 3)), kid = o.kid;   // no bobble hats or scarves in spring
   const cd = mixc(coat, '#000000', .25), hatC = o.hatC || r.pick([scarf, coat, '#d64a4a', '#e8e2ee', '#4a5a8a']), out = [];
   for (let f = 0; f < 2; f++) {
     const s = new Spr(16, 27, 8, 27), bh = kid ? 6 : 10, y0 = kid ? 6 : 2;
@@ -742,7 +742,7 @@ function villager(r, o = {}) {
     if (o.long) { s.rect(2, hy + 1, 3, 11, hair); s.rect(3, hy, 9, 2, hair); }
     if (o.beard) { s.rect(6, hy + 5, 6, 4, hair); s.rect(7, hy + 8, 5, 3, hair); s.rect(8, hy + 11, 3, 1, hair); s.rect(8, hy + 5, 2, 1, mixc(hair, '#000000', .3)); }
     if (o.glasses) { s.rect(7, hy + 2, 6, 1, '#5a6180'); s.rect(7, hy + 3, 6, 1, '#eaf4ff'); s.put(8, hy + 3, 'K'); s.put(11, hy + 3, 'K'); s.rect(7, hy + 4, 2, 1, '#eaf4ff'); s.rect(10, hy + 4, 3, 1, '#eaf4ff'); }
-    if (!o.beard) { s.rect(4, hy + 6, 9, 2, scarf); s.rect(4, hy + 8, 2, 4, mixc(scarf, '#000000', .15)); }
+    if (!o.beard && !warm) { s.rect(4, hy + 6, 9, 2, scarf); s.rect(4, hy + 8, 2, 4, mixc(scarf, '#000000', .15)); }
     if (hat === 1) { s.rect(3, hy - 2, 10, 3, hatC); s.rect(4, hy - 3, 8, 1, hatC); s.rect(7, hy - 5, 2, 2, '#fff'); s.rect(3, hy, 10, 1, '#fff'); } else if (hat === 2) { s.rect(4, hy - 3, 8, 3, hatC); s.rect(3, hy - 1, 11, 1, mixc(hatC, '#000000', .3)); } else if (hat === 3) { s.rect(3, hy - 1, 9, 2, hatC); s.rect(5, hy - 3, 7, 2, hatC); s.rect(3, hy + 1, 2, 4, hatC); }
     out.push(s);
   }

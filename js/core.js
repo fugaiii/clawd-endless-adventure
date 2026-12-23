@@ -100,7 +100,7 @@ const rowsOf = a => Array.isArray(a) ? a : a.trim().split('\n').map(s => s.trim(
 // snow is paint on top. while Spr.track is on, a sprite remembers what lies under it, so spring can melt it off again (season.js)
 const SNOWY = new Set();
 class Spr {
-  static track = false;
+  static track = false; static warm = false;
   cover(i) { if (!this.un) this.un = new Uint32Array(this.px.length); if (!SNOWY.has(this.px[i])) this.un[i] = this.px[i]; }
   constructor(w, h, ax = w >> 1, ay = h) { this.w = w; this.h = h; this.ax = ax; this.ay = ay; this.px = new Uint32Array(w * h); }
   clear() { this.px.fill(0); return this; }

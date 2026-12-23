@@ -4,7 +4,7 @@
 
 A cozy, endless pixel-art walk. Clawd strolls along a road, and every visit rolls a new world.
 The seasons follow your calendar, north or south: snow in winter, blossoms, rain and puddles in spring.
-Lo-fi music, a slow day and night cycle, a study mode, naps, train rides, jokes and rare surprises.
+Lo-fi music, a slow day and night cycle, a study mode, naps, train rides, fishing, skating, jokes and rare surprises.
 
 Plain HTML, CSS and JavaScript. No build step, no libraries, no account needed.
 

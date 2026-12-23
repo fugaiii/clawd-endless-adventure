@@ -47,6 +47,8 @@ const Snd = {
     s.connect(b).connect(g).connect(this.sg); s.start(now, k * .2, on === 'stone' ? .07 : .19);
   },
   rain(v) { if (!this.ctx) return; if (!this.rg) { if (v < .02) return; const c = this.ctx, w = c.createBufferSource(), h = c.createBiquadFilter(), l = c.createBiquadFilter(); w.buffer = this.noise; w.loop = true; h.type = 'highpass'; h.frequency.value = 700; l.type = 'lowpass'; l.frequency.value = 5200; this.rg = c.createGain(); this.rg.gain.value = 0; w.connect(h).connect(l).connect(this.rg).connect(this.sg); w.start(); } this.rg.gain.setTargetAtTime(document.hidden ? 0 : v * .05, this.ctx.currentTime, .8); },
+  chuff(v) { this.hiss(620, .8, .16, .03 + .02 * clamp(1 - v / 70), { to: 300, a: .02 }); },   // steam, quieter the faster he goes
+  brake() { this.hiss(3400, 5, 1.9, .018, { a: .5, to: 2300 }); this.hiss(1500, .7, .8, .05, { at: 1.9, to: 500 }); },
   clack() { this.hiss(900, 1.2, .03, .035); this.tone(130, .05, .035, { to: 80 }); },
   splash(v = 1) { this.hiss(1500, .7, .2, .16 * v, { to: 500 }); this.tone(420, .12, .05 * v, { to: 180 }); },
   talk(p, n) { for (let i = 0; i < n; i++) this.tone((330 + Math.random() * 120) * p, .05, .03, { type: 'triangle', at: i * .065 }); },

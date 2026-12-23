@@ -24,7 +24,7 @@ const Air = {
   glow() { for (const f of this.fly) { const v = Math.sin(W0.t * 1.7 + f.p * 5); if (v < .1) continue; F.put(f.x, f.y, v > .6 ? '#f4ffb0' : '#c8e86a', 0); F.light(fl(f.x), fl(f.y), 7, .5 * v); } },
   draw() {
     const { W, H, out, GY } = F, P = W0.P, px = (x, y, c) => { x = fl(x); y = fl(y); if (x >= 0 && y >= 0 && x < W && y < H) out[y * W + x] = c; };
-    if (this.petal.length) { const lit = c => mixc(C(c), P.snowF, .25 + P.night * .3), a = lit('#ffc9d9'), b = lit('#f7a1bd'); for (const f of this.petal) { const k = fl(W0.t * 3 + f.p * 3) % 3; px(f.x, f.y, a); if (k) px(f.x + 1, f.y + (k === 2 ? 1 : 0), b); } }
+    if (this.petal.length) { const lit = c => mixc(C(c), P.snowF, .25 + P.night * .3), li = W0.world.val(Clw.wx, 'lilac', 200) > .5, a = lit(li ? '#d2bbf6' : '#ffc9d9'), b = lit(li ? '#ae8fe2' : '#f7a1bd'); for (const f of this.petal) { const k = fl(W0.t * 3 + f.p * 3) % 3; px(f.x, f.y, a); if (k) px(f.x + 1, f.y + (k === 2 ? 1 : 0), b); } }
     if (this.pollen.length) { const c = mixc('#ffe98a', P.snowF, .2); for (const f of this.pollen) { if (Math.sin(W0.t * 1.2 + f.p * 4) > -.5) px(f.x, f.y, c); if (f.s > 1.15) px(f.x + 1, f.y, c); } }
     if (this.drop.length) { const sl = -(W0.wind * 26 + W0.gust * 44) / 190, c1 = mixc(P.smoke, '#e8f2ff', .6); for (const f of this.drop) { const n = f.z ? 7 : 4; for (let i = 0; i < n; i++) { const x = fl(f.x + sl * i), y = fl(f.y - i); if (x >= 0 && y >= 0 && x < W && y < H) { const q = y * W + x; out[q] = mixc(out[q], c1, f.z ? .62 : .4); } } } for (let i = 0; i < W0.rain * W / 9; i++) { const x = Math.random() * W, y = GY + 1 + Math.random() * (H - GY); px(x, y, c1); if (i % 2) { px(x - 1, y - 1, c1); px(x + 1, y - 1, c1); } } }
   },
@@ -64,11 +64,11 @@ const Wear = {
     if (W0.rain < .06 && this.said && W0.wet < .75) { if (this.kind && this.kind !== 'none') Snd.pop(1.1); this.kind = null; this.said = 0; }
   },
   hat() { return this.kind === 'coat' ? 'frog' : Clw.hat; },
-  dress(f, i, act) { if (this.kind === 'coat') this.coat(f, i); else if (this.kind === 'umbrella' && UMB.includes(act)) { const p = i.post; i.post = (g, q) => { p && p(g, q); this.umbrella(g, i); }; } },   // after he's drawn, before his hat goes on
+  dress(f, i, act) { if (this.kind === 'coat') this.coat(f, i); else if (this.kind === 'umbrella' && UMB.includes(act)) { const p = i.post; this.own = i; i.post = (g, q) => { p && p(g, q); this.umbrella(g, i); }; } },   // after he's drawn, before his hat goes on
   coat(f, i) { // a frog raincoat: green from the chin down, and yellow boots. his face stays his own
     const O = C('O'), o = C('o'), A = C('#6ab262'), B = C('#3f8048'), y0 = i.top + 6, y1 = i.y + i.h; for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const k = y * f.w + x, c = f.px[k]; if (c !== O && c !== o) continue; if (y >= y1 + 1) f.px[k] = C(c === O ? '#f3c13f' : '#cf9a2e'); else if (y >= y0) f.px[k] = y === y0 ? C('#8fcb84') : c === O ? A : B; } if (!i.view.startsWith('b')) f.rect(i.hx - 1 + (i.view.startsWith('q') ? 2 : 0), y0 + 2, 1, 1, '#ffe25c');
   },
-  umbrella(f, i) { const [hx, hy] = i.rh, top = Math.min(i.top - (Clw.hat ? hatH(Clw.hat) : 0) - 7, i.top - 13), cx = i.hx + 2, c = this.k, d = mixc(c, '#1c1a30', .28), l = mixc(c, '#ffffff', .3); f.line(hx - 1, hy + 1, cx + 3, top + 4, '#4b4658'); for (let y = 0; y < 7; y++) { const hw = Math.sqrt(1 - ((6.5 - y) / 7) ** 2) * 14; for (let x = fl(cx - hw); x < cx + hw; x++) { const s = fl((x - cx + 14) / 5.6); f.put(x, top + y, y === 6 && (x - cx + 14) % 6 > 3 ? null : s === 1 ? l : s % 2 ? c : d); } } f.rect(cx, top - 2, 1, 2, '#4b4658'); },
+  umbrella(f, i) { if (!i.rh) return; const [hx, hy] = i.rh, wd = this.wide && i === this.own ? 21 : 14, top = Math.min(i.top - (Clw.hat ? hatH(Clw.hat) : 0) - 7, i.top - 13), cx = i.hx + 2 + (wd - 14), c = this.k, d = mixc(c, '#1c1a30', .28), l = mixc(c, '#ffffff', .3); f.line(hx - 1, hy + 1, cx + 3, top + 4, '#4b4658'); for (let y = 0; y < 7; y++) { const hw = Math.sqrt(1 - ((6.5 - y) / 7) ** 2) * wd; for (let x = fl(cx - hw); x < cx + hw; x++) { const s = fl((x - cx + wd) / 5.6); f.put(x, top + y, y === 6 && (x - cx + wd) % 6 > 3 ? null : s === 1 ? l : s % 2 ? c : d); } } f.rect(cx, top - 2, 1, 2, '#4b4658'); },
 };
 const UMB = ['walk', 'splash', 'poked', 'look', 'read', 'wave', 'amazed', 'glare', 'sniff', 'vista', 'pant', 'yawn'];
 
@@ -113,11 +113,11 @@ const Achoo = {
   wipe(g, i) { const [x, y] = i.rh, up = mod(Clw.tissue, 1.2) < .6 ? 4 : 0; g.art(TISSUE, x - 2 - (up ? 3 : 0), y - 2 - up); },
 };
 // half a minute into a new season he notices that a santa hat is a bit much
-let hatT = 0; function newSeason(dt) { if (Clw.act !== 'walk' || Clw.appt || Cfg.study || !Clw.hat || hatsNow().includes(Clw.hat) || Math.abs(W0.g - .5) < .3) { hatT = 0; return; } hatT += dt; if (hatT > 30) { hatT = 0; Clw.start('hatswap'); } }
-const springStep = dt => { newSeason(dt); Crush.step(dt); Achoo.step(dt); Puddle.meet(); Wear.step(); };   // once a frame, after he has moved
+let hatT = 0; function newSeason(dt) { if (Clw.act !== 'walk' || Clw.appt || Cfg.study || !Clw.hat || hatsNow().includes(Clw.hat) || Math.abs(W0.g - .5) < .1) { hatT = 0; return; } hatT += dt; if (hatT > (isSpring() && XMAS.includes(Clw.hat) ? 2 : 30)) { hatT = 0; Clw.start('hatswap'); } }
+const springStep = dt => { newSeason(dt); Bow.step(dt); Crush.step(dt); Achoo.step(dt); Puddle.meet(); Wear.step(); };   // once a frame, after he has moved
 
 // ---------------------------------------------------------------- who is out and about
-const nearTown = () => 'village market city'.includes(BIOMES_AT());
+const nearTown = () => 'village market city ginger'.includes(BIOMES_AT());
 Object.assign(EV, {
   pollen() { // depends on the world: some Clawds are fine, most are offended, a few suffer beautifully
     const lvl = W0.world.seg(Clw.wx).st.pollen; if (nearTown() && lvl !== 'none' && R0.ok(.5)) return EV.bless();
@@ -125,11 +125,11 @@ Object.assign(EV, {
     if (k === 'achoo') Achoo.go(); else if (k === 'triple') Achoo.go(3); else if (k === 'stop') Clw.start('sneeze'); else if (k === 'fit') Clw.start('fit');
     else { const o = ahead('bigflower', 6, 24, 3.4); book(o.x - 17, () => Clw.start(k, { say: R0.ok(lvl === 'drama' ? .5 : .22) ? R0.pick(['i did not consent to this.', 'i know what you did.', 'we talked about this.', 'you are not even sorry.']) : 0 })); }
   },
-  bless() { // he sneezes, somebody notices
+  bless() { // he sneezes, somebody notices. all year round
     const a = critter(R0.ok(.25) ? 'kid' : 'villager', { by: 6, z: 3.4 }); a.talking = 1; Dir.chat = a; let s = 0, q = 0; const paper = R0.ok(.5); a.think = dt => {
       q += dt; const sx = a.x - W0.cam; if (!s) { if (sx < Math.min(F.W - 24, Clw.x + 84)) { s = 1; q = 0; a.vx = 6; if (Clw.act === 'walk') Achoo.go(R0.ok(.3) ? 2 : 1); } return; }
       if (s === 1 && q > 1.3) { s = 2; q = 0; Bubbles.say(a, paper ? R0.pick(['oh dear. here.', 'take one. take the pack.', 'tissue?']) : R0.pick(['bless you!', 'gesundheit.', 'bless you, little guy.', 'salud!'])); if (paper) W0.actors.push({ x: a.x - 4, y: F.GY - 6, z: 6, t: 0, x0: a.x - 4, step(d) { this.t += d; const p = clamp(this.t / .7); this.x = lerp(this.x0, Clw.wx + 8, p); this.y = F.GY - 8 - Math.sin(Math.PI * p) * 14; if (p >= 1) { this.dead = 1; Clw.tissue = 4.5; Snd.pop(1.3); } }, draw(o, x) { F.blit(TISS, x, fl(this.y) + 4, 0); } }); }
-      else if (s === 2 && q > 1.9) { s = 3; q = 0; Bubbles.say(Clw, paper ? R0.pick(['thank you.', 'you saved a life.', 'thx. i am 40% pollen.']) : R0.pick(['thx!', 'thank you, tall one.', 'it was the flowers.'])); } else if (s === 3 && q > 1.4) { s = 4; a.vx = 0; Dir.chat = null; }
+      else if (s === 2 && q > 1.9) { s = 3; q = 0; Bubbles.say(Clw, paper ? R0.pick(['thank you.', 'you saved a life.', isSpring() ? 'thx. i am 40% pollen.' : 'thx. my nose is read-only.']) : R0.pick(['thx!', 'thank you, tall one.', isSpring() ? 'it was the flowers.' : 'it was a snowflake. personally.'])); } else if (s === 3 && q > 1.4) { s = 4; a.vx = 0; Dir.chat = null; }
     };
   },
   dandelion() { Clw.start('dandelion'); },
@@ -143,7 +143,7 @@ Object.assign(EV, {
   manul() { // the grumpiest cat on earth. do not perceive him
     const a = animal('manul', { vx: 0, face: -1 }); let s = 0; a.think = () => { const d = a.x - Clw.wx; a.face = d > 0 ? -1 : 1; if (!s && d < 42) { s = 1; if (free()) { Clw.setMode('look', 4); if (R0.ok(.6)) Bubbles.say(a, R0.pick(['no.', '...', 'you saw nothing.', 'keep walking.', 'i am not fat. i am insulated.'])); if (R0.ok(.4)) later(2.6, () => free() && Bubbles.say(Clw, R0.pick(['yes, sir.', 'so round. so angry.', 'understood.']))); } } }; },
   pigeons() { const n = R0.i(4, 7), x0 = W0.cam + F.W + 26; let up = 0; for (let i = 0; i < n; i++) { const a = critter('pigeon', { x: x0 + i * 8 + R0.f(0, 5), by: R0.i(3, 12), face: R0.ok(.5) ? 1 : -1, vx: 0, rate: 7 }); a.z = a.by > 8 ? 6 : 3.6; let q = R0.f(.3, 1.5); a.think = dt => { if (!up && a.x - Clw.wx < 24) { up = 1; Snd.chirp(); } if (up) { a.fly = (a.fly || 0) + dt; a.noShadow = 1; a.vx = 30 + i * 4; a.by -= dt * (24 + i * 3); a.pose = null; if (a.by < -F.GY) a.dead = 1; return; } q -= dt; if (q < 0) { q = R0.f(.4, 1.8); a.peck = R0.ok(.5); a.vx = R0.ok(.3) ? R0.f(-6, 6) : 0; } a.pose = a.peck ? 'pigeonPeck' : null; }; const d0 = a.draw; a.draw = function (o, x, y) { if (this.fly) F.blit(CR.pigeonFly[fl(this.t * 10) % 2], x, y, 1); else d0.call(this, o, x, y); }; } },
-  sunset() { book(Clw.wx + 30, () => Clw.start('vista', { dur: R0.f(13, 20), say: R0.ok(.5) ? R0.pick(['wow.', '10/10. no notes.', 'someone rendered this just for us.', 'ok. worth the walk.', 'you should look too.', 'no bugs out here.']) : 0 })); },
+  sunset() { const k = Crush.kind(), her = R0.ok(k === 'love' ? .4 : k === 'shy' ? .12 : 0), x = her ? spot(fl(W0.cam + F.W + 40), 16) - 21 : Clw.wx + 30; if (her) herSunset(x + 21); book(x, () => Clw.start('vista', { dur: R0.f(15, 21), say: !her && R0.ok(.5) ? R0.pick(['wow.', '10/10. no notes.', 'someone rendered this just for us.', 'ok. worth the walk.', 'you should look too.', 'no bugs out here.']) : 0 })); },
 });
 const TISS = sprOf(TISSUE);
 { // lambs in spring, and once in a very long while a pink one
@@ -157,11 +157,13 @@ Object.assign(GAP, { pollen: 5, dandelion: 14, butterflies: 7, hedgehog: 12, fro
 const WINTERY = new Set(['flake', 'shiver', 'snowman', 'skate', 'slip', 'dump', 'treestar', 'sleigh', 'snowball', 'snowfox', 'seal', 'parade']), SPRINGY = new Set(['pollen', 'dandelion', 'butterflies', 'hedgehog', 'frogs', 'snail', 'ducks']);
 const inSeason = o => { const no = isSpring() ? WINTERY : SPRINGY, q = {}; for (const k in o) if (!no.has(k)) q[k] = o[k]; return q; };
 // the small things of spring and of the new places, on top of the usual ones
-function springSmall(b, n) { const IN = q => q.includes(b), dry = W0.rain < .1; return { pollen: dry && !n ? { none: 1, some: 6, drama: 9 }[W0.world.seg(Clw.wx).st.pollen] : 0, dandelion: dry && IN('meadow village birch hike') ? 1 : 0, butterflies: dry && !n && b !== 'city' ? 1.8 : 0, hedgehog: IN('forest birch meadow village') ? .9 : 0, frogs: IN('lake forest bamboo') || W0.wet > .4 ? 1.6 : 0, snail: W0.wet > .3 ? 1.4 : .4, ducks: b === 'lake' ? 2.4 : 0, owl: IN('forest birch') ? (n ? 1.2 : .4) : 0, manul: IN('pass hike') ? 1 : 0, pigeons: IN('city market') && !n ? 1.8 : 0, pinksheep: IN('meadow pass') ? .01 : 0 }; }
+function springSmall(b, n) { const IN = q => q.includes(b), dry = W0.rain < .1; return { pollen: dry && !n ? { none: 1, some: 6, drama: 9 }[W0.world.seg(Clw.wx).st.pollen] : 0, dandelion: dry && IN('meadow village birch hike') ? 1 : 0, butterflies: dry && !n && b !== 'city' ? 1.8 : 0, hedgehog: IN('forest birch meadow village') ? .9 : 0, frogs: IN('lake forest bamboo') || W0.wet > .4 ? 1.6 : 0, snail: W0.wet > .3 ? 1.4 : .4, ducks: b === 'lake' ? 2.4 : 0, owl: IN('forest birch') ? (n ? 1.2 : .4) : 0, manul: IN('pass hike') ? 1 : 0, pigeons: IN('city market') && !n ? 1.8 : 0, pinksheep: IN('meadow pass') ? .01 : 0, present: IN('village market city ginger') ? .7 : .12, sparkler: n ? (IN('village market city ginger') ? 1 : .1) : 0, forage: dry && !n && IN('meadow birch forest hike tulips') ? .9 : 0, fish: b === 'lake' && dry ? 2.6 : 0, heart: .1 }; }
 
 // ---------------------------------------------------------------- small talk. winter lines stay in winter
 for (const d of TALK) if (['snowman', 'santa'].includes(d.w) || /snow|winter|igloo|cold|holiday|new year|warm brick|did you see the weather|footprints/i.test(d.L.join(' '))) d.s = 'w';
 TALK.push(...[
+  { w: 'villager', b: 'ginger', L: ['please do not eat my house.', '>i was only linting it.'] }, { w: 'kid', b: 'ginger', L: ['i licked the lamp.', '>and?', 'it was just a lamp.'] }, { w: 'villager', b: 'ginger', L: ['we accept cookies here.', '>all of them, or only the necessary ones?'] }, { w: 'penguin', b: 'ginger', L: ['my doctor said less sugar.', '>you live in a cake.', 'it is mostly butter.'] },
+  { w: 'villager', b: 'tulips', L: ['ten thousand tulips!', '>did you count from zero?'] }, { w: 'villager', b: 'tulips', L: ['the red ones are load-bearing.', '>please never touch prod.'] }, { w: 'villager', b: 'wisteria', L: ['it took a hundred years to grow this.', '>my build is at 98% too.'] }, { w: 'bunny', b: 'wisteria', L: ['is this a tunnel?', '>an ssh tunnel.', 'smells nice for ssh.'] },
   { w: 'hedgehog', L: ['hug?', '>i have seen the documentation.', 'nobody reads the documentation...'] }, { w: 'hedgehog', L: ['i slept through winter.', '>all of it?', 'you people have WINTER on purpose?'] },
   { w: 'frog', L: ['it is wednesday.', '>is it?', 'for me it always is.'] }, { w: 'frog', L: ['ribbit.', '>is that a yes?', 'it is a subscription.'] },
   { w: 'snail', L: ['do you know where the road ends?', '>it does not.', '...i should have left earlier.'] }, { w: 'snail', L: ['i carry my home directory with me.', '>is it backed up?', 'it is SLOW is what it is.'] },

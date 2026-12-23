@@ -14,11 +14,11 @@ Winter and spring are finished. **Next up: summer and autumn** (see "What's next
 - Surprises are special because they are rare.
 
 ## What the owner cares about (these were all corrections at some point)
-1. **Clawd's look is sacred.** Official style: 16x12 orange block, two black eyes and nothing else on the face, stubby 4x4 arms, four legs, whole-pixel motion. No mouth, no tints, no long stretchy arms. No blush either, except around Clawdia (the owner asked for that one).
+1. **Clawd's look is sacred.** Official style: 16x12 orange block, two black eyes and nothing else on the face, stubby 4x4 arms, four legs, whole-pixel motion. No mouth, no tints, no long stretchy arms. No blush either, except around Clawdia (the owner asked for that one): the official one, a pale 2x1 dash one pixel under each eye (`blushOn`), hers is pink. **His eyes never change size when he looks at her, and no hat ever covers them** (`drawHat` puts them back on top).
 2. **Rare means rare.** The first version had far too many events. When unsure, make it rarer.
 3. **No speech for bodily functions** (yawning, sneezing, shivering, freezing).
 4. **Dialogue is lowercase and dry, but keeps its punctuation:** "?" on questions, "..." on trailing off, a full stop otherwise. Humour: Linux ("I use Arch, btw."), GNU and Linus jokes, coding, memes, wholesome.
-5. **Hats need volume**: wider than his head, three tones, a thick brim, a shadow on his forehead. The blue knit one is traced from the official art, leave it alone.
+5. **Hats need volume, but they fit him**: a crown as wide as his head (16), a thick brim one pixel wider on each side (18), three tones, a shadow on his forehead, not too tall. The first ones were too flat, the second ones too big. The blue knit one and the Santa hat are traced from the official art, leave them alone. No Christmas hats, scarves, wreaths or lights in spring (`XMAS`, `Spr.warm`).
 6. **Clawdia** (pink) is VERY rare and background only. World name `clawdia` shows her quickly.
 7. **Naps fit the place:** logs in woods, benches near people, an inn in town where we wait outside. A blanket only sometimes.
 8. **Nothing stands in his lane.** He walks at `by` 9, `z` 5. Things he passes need a smaller `by` and `z`, or he walks through them.
@@ -30,6 +30,7 @@ Winter and spring are finished. **Next up: summer and autumn** (see "What's next
 14. **Animals must be seen.** They stand or run in front of the trees (`animal()` puts them at `z` 2.7), never behind. They wear colours that show up on snow and have a shadow.
 15. **No empty gaps in the settings.** Messages (`UI.note`) borrow the stats line and give it back.
 16. **The live bitcoin price costs the viewer's own Claude usage** inside claude.ai: only on a click, once a day at most, never retried by itself. On GitHub Pages it is a free public API.
+17. **Speech bubbles stand still.** They only ever move up while somebody talks, never down and up with his steps (`Bubbles.draw`, `dev/bubble.js`).
 
 ## How it works
 Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sharing globals, loaded in this order:
@@ -53,6 +54,7 @@ Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sha
 | `js/spring.js` | rain, puddles, petals, pollen, raincoat and umbrella, spring animals and small talk |
 | `js/love.js` | Clawdia and `Crush` |
 | `js/train.js` | the station, the ride (`Train`), the sunset `Lookout` |
+| `js/moves.js` | the official claude.dev animations, redrawn from the owner's recordings: hello, skating and spinning, present, rainbow, heart, rose, basket, fishing, sparkler, `lean`, `bashful`, `blushOn`, and `Bow` (the rainbow in the sky) |
 | `js/main.js` | sizing, weather, the 30 fps loop, `window.road` console toys |
 
 Good to know:
@@ -61,7 +63,9 @@ Good to know:
 - `spot(x, w)` finds a place off screen where clearing scenery (`clearSpot`) won't make something vanish that's already in view. `free()` = he's walking, has no appointment and it isn't study mode: ask it before he speaks or stops for a visitor.
 - Use `later(seconds, fn)`, never `setTimeout`, in events. It respects pausing and world changes.
 - `Clouds.force = 'cumulus'`, `road.play('sleigh')`, `road.hour(7)`, `road.step(60)` in the browser console help while testing.
-- Special world names: anything containing `bamboo` starts in the bamboo valley, `clawdia` brings Clawdia.
+- Special world names: anything containing `bamboo` starts in the bamboo valley, `clawdia` brings Clawdia every few minutes, `clawdia-love-1` shows all her scenes one after another, rose first.
+- `lean`, `bashful` and friends must return `lh` and `rh` like `clawd()` does, or his umbrella has no hand to be in (`dev/wear.js` tries every pose with every outfit).
+- All files share one global scope: check that a new `const` isn't taken (`SPIN` and `RED` were).
 - Changing the order or number of random calls in `makeStyle` changes everybody's saved worlds. Append, don't insert.
 - Settings live in localStorage under `clawd-road`. Old values must still load.
 
@@ -73,7 +77,7 @@ Needs Playwright with Chromium. Serve the folder first: `python3 -m http.server 
 
 - `node dev/fuzz.js 1` (several seeds in parallel), `node dev/soak.js '["name", 3, {}, null]'`, also with `{"study":1}` (must report 0 stops and 0 bubbles) and `{"real":1}`
 - `node dev/bar.js` for the bar, `node dev/steps.js` for footstep sync, `node dev/ui.js` for the settings on a phone and a PC
-- `node dev/poke.js` for poking, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory, `node dev/season.js` for the calendar in seven time zones and changing seasons by hand
+- `node dev/poke.js` for poking, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory, `node dev/bubble.js` for jumping bubbles, `node dev/wear.js` for hats, coats and umbrellas in every pose, `node dev/season.js` for the calendar in seven time zones and changing seasons by hand
 - All of them take another port: `PORT=8792 node dev/fuzz.js 1`. Each needs about a minute or less, so run a few side by side
 - `node dev/shots.js ... out.png`, then LOOK at the picture. Most visual bugs were only found that way.
 
@@ -100,8 +104,16 @@ Claude can't hear audio: measure what can be measured and say so.
 - Clawdia depends on the seed: `st.crush` (cold, shy, love) and `st.crushN` (how often she shows up). In love he looks at her without stopping, lingers, snaps back and blushes. Stumbling, sharing a bench and the peck are rare. Blushing only ever happens around her.
 - The lookout is rare, and he nearly always gets there just before sunset (`Lookout`).
 - A pink sheep is very rare (Minecraft).
+- He waves when a world opens (`hello`), exactly like the official animation. Not in study mode.
+- People say bless you or hand him a tissue in winter too.
+- The rainbow comes after rain, he fishes at the thawed lake, the basket is for spring, presents and sparklers are for the winter town.
+- Clawdia's scenes (`HERS`, `herBeside`, `herSunset` in `js/love.js`): rose, heart, present, sharing his umbrella, skating together, the sunset. Only where he likes her.
+- **The owner's favourite place is the lookout with the cherry tree**, so three out of four lookouts have it.
+- Wisteria tunnel and tulip fields in spring. Gingerbread lane is a rare street next to a winter village (`Lookout.sweet`), so old winter worlds keep their roads.
 - The train is in every season: he's alone in the cabin, and it goes to the city (or from the city to the countryside).
 
 ## What's next
 - **Summer and autumn.** Add them to `Season.list`, `green()` needs a second axis then (green is only "how melted").
+- **Summer, decided by the owner:** it is both, and the seed decides how much. Some Clawds love it (beach, ice cream, swimming), some hate it (complaining in the shade, looking for a fan). New Clawdia events for summer too. Fishing and the basket stay in summer.
+- Ideas for later: a beach with sandcastles and a tide, sunflower fields, fireflies in a jar, a campsite, a harbour town, sharing one ice cream with Clawdia, a night swim, a pumpkin patch, a foggy autumn forest, piles of leaves to jump into, a corn maze, a harvest market.
 - A southern sky could get its own constellations, like the Southern Cross.

@@ -12,7 +12,7 @@ const Scene = {
     const { W, H, GY } = F, w = W0.world, st = W0.st, P = W0.P, t = W0.t, cam = fl(W0.cam); F.x0 = cam; F.begin();
     Sky.draw(P, st, t); Sky.aurora(P, st, t, W0.aurora);
     for (const a of W0.actors) if (a.layer === 'sky') a.draw(a);
-    Sky.stars9(P, t, W0.dt || .033); Clouds.draw(P);
+    Sky.stars9(P, t, W0.dt || .033); Clouds.draw(P); Bow.draw();
     for (const a of W0.actors) if (a.layer === 'air') a.draw(a);   // things that fly below the clouds
     { this.each('mtA', 128, .04, (s, i, c) => F.blitIdx(s, fl(i * 128 - fl(c)), GY, P.mt)); this.each('mtB', 128, .09, (s, i, c) => F.blitIdx(s, fl(i * 128 - fl(c)), GY, P.mt2)); }
     this.each('hill', 128, .2, (s, i, c) => F.blitIdx(s, fl(i * 128 - fl(c)), GY + 1, P.tl));
@@ -94,8 +94,8 @@ const Scene = {
       for (let y = top; y <= GY; y++) { const q = (y - (GY - D)) / D, k = y * W + x; let c = mixc(far, near, clamp(q * 1.1 + (bay(x, y) - .5) * .16)); const wave = h01(fl((x + fl(t * (3 + q * 5)) + y * 37) / (3 + fl(q * 6))), y, fl(t * .7 + y * .37)); if (wave > .93) c = mixc(c, P.hor, .5); if (M && q > .02) { const dx = Math.abs(x - M.x) / (3 + q * 15), s = (1 - dx) * (.35 + .65 * h01(fl(x / (2 + fl(q * 3))), y, fl(t * 3 + y))); if (dx < 1 && s > .34) c = mixc(c, gl, Math.min(.85, s + .1) * (M === Sky.pos.sun ? M.k : .75 * P.night)); } if (y === top) c = mixc(c, P.hor, .6); col[k] = c; lid[k] = 5; } }
   },
   ground(cam) {
-    const { W, H, GY, col, lid } = F, w = W0.world, D = H - GY, S = w.seed0 & 1023, N = (W >> 2) + 2, A = this.ga && this.ga.n === N ? this.ga : this.ga = { n: N, ice: new Float32Array(N), path: new Float32Array(N), g: new Float32Array(N), pave: new Float32Array(N), bloom: new Float32Array(N), petals: new Float32Array(N), fc: [] };
-    for (let i = 0; i < N; i++) { const x = cam + i * 4; A.ice[i] = w.val(x, 'ice', 220); A.path[i] = w.val(x, 'path', 200); A.g[i] = w.val(x, 'g', 260); A.pave[i] = w.val(x, 'pave', 90); A.bloom[i] = w.val(x, 'bloom', 200) * smooth(.12, .9, A.g[i]); A.petals[i] = w.val(x, 'petals', 240) * A.g[i]; A.fc[i] = FC[w.seg(x).st.bloomI]; }
+    const { W, H, GY, col, lid } = F, w = W0.world, D = H - GY, S = w.seed0 & 1023, N = (W >> 2) + 2, A = this.ga && this.ga.n === N ? this.ga : this.ga = { n: N, ice: new Float32Array(N), path: new Float32Array(N), g: new Float32Array(N), pave: new Float32Array(N), bloom: new Float32Array(N), petals: new Float32Array(N), sugar: new Float32Array(N), pc: [], fc: [] };
+    for (let i = 0; i < N; i++) { const x = cam + i * 4; A.ice[i] = w.val(x, 'ice', 220); A.path[i] = w.val(x, 'path', 200); A.g[i] = w.val(x, 'g', 260); A.pave[i] = w.val(x, 'pave', 90); A.bloom[i] = w.val(x, 'bloom', 200) * smooth(.12, .9, A.g[i]); A.petals[i] = w.val(x, 'petals', 240) * A.g[i]; A.fc[i] = FC[w.seg(x).st.bloomI]; A.sugar[i] = w.val(x, 'sprinkle', 200) * (1 - A.g[i]); A.pc[i] = w.val(x, 'lilac', 200) > .5 ? PETAL2 : PETAL; }
     for (let x = 0; x < W; x++) { const wx = cam + x, i = x >> 2, top = GY - rnd(noise(wx / 26, S) * 2.4 * (1 - A.ice[i] * .6) * (1 - A.pave[i])), gv = A.g[i], green = gv >= 1 || patchTile[wx & 255] < gv * 1.25 - .12, pv = A.pave[i] > .5; for (let y = top; y < GY; y++) { col[y * W + x] = pv && (green || patchTile[wx & 255] < .55) ? PV[y === top ? 0 : 1] : green ? GR[y === top ? 1 : 2] : SN[y === top ? 0 : 1]; lid[y * W + x] = 1; } }
     for (let y = GY; y < H; y++) {
       const v = (y - GY) / D, near = Math.max(0, (y - GY - 15) / D) * .5, off = fl(W0.cam * (1 + near)), row = y - GY, sr = (row * 2 % 64) * 256, pr = (row + 7 & 63) * 256, x0 = W0.cam + W / 2, inv = 1 / (1 + near);
@@ -110,11 +110,11 @@ const Scene = {
           if (road) c = EA[Math.min(3, (gs === 1 ? 0 : gs === 2 ? 2 : 1) + (row > 11 ? 1 : 0))]; else { const m = n > 2 && row < 26 ? 2 : n; c = GR[gs === 1 ? Math.max(0, m - 1) : gs === 2 ? Math.min(4, m + 1) : m]; }
           if (road && row >= 5 && A.path[a] > .1) { const q = cobTile.d[(row - 5) * 128 + mod(wx, 128)]; if (q && A.path[a] > b) c = PV[q]; }
           else if (!road && row > 0) { const f = flowerTile.rank[pr + rx]; if (f < A.bloom[a]) c = A.fc[a][flowerTile.col[pr + rx]]; }
-          if (A.petals[a] && h01(wx, row, 5) < .11 * A.petals[a]) c = PETAL[(wx + row) & 1];
+          if (A.petals[a] && h01(wx, row, 5) < .11 * A.petals[a]) c = A.pc[a][(wx + row) & 1];
         } else {
           const iv = A.ice[a], isIce = iv * 1.05 > h01(fl(wx / 3), fl(y / 2)) * .8 + b * .25;
           if (isIce && row > 2) { const g = iceTile.d[sr + mod(wx, 256)]; c = ICE[g === 1 ? Math.max(0, n - 1) : g === 2 ? 0 : Math.min(4, n + 1)]; }
-          else { const g = snowTile.d[sr + mod(wx, 256)]; c = SN[g === 1 ? Math.min(4, n + 1) : g === 2 ? Math.max(0, n - 1) : g === 3 ? 0 : n]; if (row >= 5 && row < 14 && A.path[a] > .1) { const q = cobTile.d[(row - 5) * 128 + mod(wx, 128)]; if (q && A.path[a] > b) c = COB[q - 1]; } }
+          else { const g = snowTile.d[sr + mod(wx, 256)]; c = SN[g === 1 ? Math.min(4, n + 1) : g === 2 ? Math.max(0, n - 1) : g === 3 ? 0 : n]; if (row >= 5 && row < 14 && A.path[a] > .1) { const q = cobTile.d[(row - 5) * 128 + mod(wx, 128)]; if (q && A.path[a] > b) c = COB[q - 1]; } if (A.sugar[a] && h01(wx, row, 6) < .05 * A.sugar[a]) c = SUGAR[(wx * 7 + row) % 5]; }
         }
         col[i] = c; lid[i] = 1;
       }
@@ -150,7 +150,9 @@ const Bubbles = {
       const [hx, hy] = b.who.head(), tw = Math.max(...b.lines.map(textW)), w = tw + 9, h = b.lines.length * 9 + 5; let x = fl(clamp(hx - 7, 3, W - w - 3)), y = fl(hy - h - 5); if (y < 2) y = 2; if (b.shake) x += fl(b.t * 20) % 2; if (hx < -30 || hx > W + 30) continue;
       if (b.who !== Clw && !Clw.hidden && x < Clw.x + 11 && x + w > Clw.x - 11 && y + h > Clw.hd[1] - 3) y = Math.max(2, fl(Clw.hd[1] - h - 5));   // small friends talk over his hat, not on it
      
-      const y0 = y; for (const u of used) if (x < u.x + u.w + 2 && x + w + 2 > u.x && y < u.y + u.h + 5 && y + h + 5 > u.y) y = u.y - h - 5; if (y < 2) y = y0; used.push({ x, y, w, h });
+      const y0 = y; for (const u of used) if (x < u.x + u.w + 2 && x + w + 2 > u.x && y < u.y + u.h + 5 && y + h + 5 > u.y) y = u.y - h - 5; if (y < 2) y = y0; 
+      // he bobs with every step and small friends hop, the bubble doesn't: it only ever moves up, unless whoever talks really sat down
+      if (b.H !== H || y < b.y) { if (b.H !== H) b.hy = hy; b.H = H; b.y = y; b.low = 0; } else if (hy > (b.hy ?? hy) + 9) { if (++b.low > 12) { b.y = y; b.hy = hy; b.low = 0; } } else b.low = 0; b.hy = Math.min(b.hy ?? hy, hy); y = b.y; used.push({ x, y, w, h });
       const c = C(b.c), ink = C(b.ink), pop = b.t < .07 ? 2 : 0;
       for (let j = pop; j < h - pop; j++) for (let i = pop; i < w - pop; i++) { if ((i === 0 || i === w - 1) && (j === 0 || j === h - 1)) continue; px(x + i, y + j, c); }
       const tx = fl(clamp(hx - 2, x + 3, x + w - 7)); for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - j; i++) px(tx + i, y + h - pop + j, c);
