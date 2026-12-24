@@ -3,7 +3,8 @@
 const TRACKS = [['First Snow', 'first-snow'], ['Snow Drift', 'snow-drift'], ['Glad To Be Stuck Inside', 'glad-to-be-stuck-inside'], ['2 Hour Delay', '2-hour-delay'], ['Morning Coffee', 'morning-coffee'], ['Creature Comforts', 'creature-comforts'], ['Clouds', 'clouds'], ['Foggy Headed', 'foggy-headed'], ['Vintage', 'vintage'], ['Everything You Ever Dreamed', 'everything-you-ever-dreamed'], ['A Little Shade', 'a-little-shade'], ['Blue Skies', 'blue-skies'], ['Letting Go Of The Past', 'letting-go-of-the-past'], ['Waves', 'waves'], ['Keeping Cool', 'keeping-cool'], ['Windows Down', 'windows-down'], ['Laundry On The Wire', 'laundry-on-the-wire'], ['Come Again', 'come-again'], ['Something In the Air', 'something-in-the-air'], ['So Broke', 'so-broke'], ['Pretty Little Lies', 'pretty-little-lies'], ['Ghosts', 'ghosts'], ['Whatever', 'whatever'], ['Ramen', 'ramen'], ['Poor, But Happy', 'poor-but-happy'], ['Puppy Love', 'puppy-love'], ['New Shoes', 'new-shoes'], ['Happy, but a little off', 'happy-but-a-little-off']];
 const Snd = {
   ctx: null, music: 6, sfx: 6, order: [], at: -1, el: null, eg: null, en: null, ab: null, loading: false, held: false, muff: false, title: '', fails: 0,
-  setOrder(seed) { const r = new Rng(seed ^ 0x77), rest = r.shuffle(TRACKS.slice(1)); this.order = r.ok(.5) ? [TRACKS[0], ...rest] : [rest[0], TRACKS[0], ...rest.slice(1)]; },
+  setOrder(seed) { const r = new Rng(seed ^ 0x77), rest = r.shuffle(TRACKS.slice(1)); this.order = r.ok(.5) ? [TRACKS[0], ...rest] : [rest[0], TRACKS[0], ...rest.slice(1)];
+    if (isSpring()) { const cold = q => /snow|inside|delay/i.test(q[0]), sunny = q => isSummer() && /waves|windows down|blue skies|keeping cool|shade/i.test(q[0]), L = this.order.filter(q => !cold(q)), k = L.findIndex(sunny); if (k > 0) L.unshift(...L.splice(k, 1)); this.order = [...L, ...this.order.filter(cold)]; } },   // no song about snow while it's warm, and a summery one first
   unlock() {
     if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; const c = this.ctx = new AC();
@@ -31,6 +32,10 @@ const Snd = {
   drop() { const o = this.el, g = this.eg, n = this.en; this.el = this.eg = this.en = null; if (!o) return; o.onended = o.onerror = null; if (g) g.gain.setTargetAtTime(0, this.ctx.currentTime, .5); setTimeout(() => { o.pause(); if (n) n.disconnect(); if (g) g.disconnect(); if (o.src.startsWith('blob:')) URL.revokeObjectURL(o.src); o.removeAttribute('src'); o.load(); }, 2000); },
   hold(on) { if (!this.ctx) return; if (on) { this.ctx.suspend(); if (this.el) this.el.pause(); } else { this.ctx.resume(); if (this.el && this.music) this.el.play().catch(() => { }); } },
   door() { this.hiss(380, 2, .3, .07, { to: 700, a: .08 }); this.tone(170, .22, .04, { to: 240, type: 'triangle' }); },
+  wave() { this.hiss(420, .6, 3.4, .11, { a: 1.5, to: 1300 }); this.hiss(1800, .5, 2.6, .035, { a: .9, at: 1.6, to: 600 }); },
+  hisss(n = 1) { for (let i = 0; i < n; i++) this.hiss(5200, .9, .7, .05, { a: .07, at: i * .85, to: 7600 }); },
+  dig() { this.hiss(1500, .8, .11, .07, { to: 700 }); },
+  gull() { [0, .26, .46, .64].forEach((a, i) => this.tone(1150 - i * 60, .17, .022, { to: 720 - i * 40, type: 'triangle', at: a })); },
   knock() { for (const at of [0, .16]) { this.tone(230, .07, .1, { to: 150, type: 'triangle', at }); this.hiss(900, 1.5, .03, .06, { at }); } },
   muffle(on) { if (!this.ctx || on === this.muff) return; this.muff = on; this.lp.frequency.setTargetAtTime(on ? 1100 : 18000, this.ctx.currentTime, on ? 1.4 : .5); },
   windStep() { if (!this.ctx) return; const v = Math.abs(W0.wind) * .5 + Math.abs(W0.gust) * .8, t = this.ctx.currentTime; this.wg.gain.setTargetAtTime(document.hidden ? 0 : .02 + v * .11, t, .6); this.wf.frequency.setTargetAtTime(240 + v * 420, t, .8); },

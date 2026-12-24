@@ -1,7 +1,8 @@
 'use strict';
 /* spring: rain, puddles, petals, pollen, and everybody who comes out when it gets warm.
    it adds to ACTS, EV, TALK and friends, so it's loaded after them */
-const isSpring = () => W0.g > .5;
+const isSpring = () => W0.g > .5;   // means: no snow. summer counts too
+const isSummer = () => W0.heat > .5 && W0.g > .5;
 const lerpc = (a, b, t) => mixc(a, b, clamp(t));
 
 // ---------------------------------------------------------------- what's in the air: petals, pollen, fireflies, rain
@@ -9,7 +10,7 @@ const Air = {
   petal: [], pollen: [], fly: [], drop: [], day: 0,
   want() {
     const w = W0.world, x = Clw.wx, A = F.W * F.H, g = W0.g, n = W0.P.night, wet = W0.rain > .15 ? 0 : 1, lvl = { none: .1, some: 1, drama: 3.2 }[w.seg(x).st.pollen] || 1;
-    return { petal: fl(w.val(x, 'petals', 260) * g * (16 + Math.abs(W0.gust) * 26) * F.W / 256), pollen: fl(lvl * g * wet * (1 - n) * (.35 + w.val(x, 'bloom', 260)) * 11 * F.W / 256), fly: fl((n > .6 ? 1 : 0) * smooth(.6, .95, g) * wet * (1 - w.val(x, 'pave', 200)) * 12 * F.W / 256), drop: fl(W0.rain * A / 130) };
+    return { petal: fl(w.val(x, 'petals', 260) * g * (16 + Math.abs(W0.gust) * 26) * F.W / 256), pollen: fl(lvl * g * (1 - .8 * W0.heat) * wet * (1 - n) * (.35 + w.val(x, 'bloom', 260)) * 11 * F.W / 256), fly: fl((n > .6 ? 1 : 0) * smooth(.6, .95, g) * wet * (1 - w.val(x, 'pave', 200)) * (1 - w.val(x, 'sea', 200)) * (12 + 10 * W0.heat + 16 * w.val(x, 'dense', 200)) * F.W / 256), drop: fl(W0.rain * A / 130) };
   },
   step(dt, camV) {
     const { W, H, GY } = F, q = this.want(), wind = W0.wind * 26 + W0.gust * 44, R = Math.random;
@@ -32,15 +33,15 @@ const Air = {
 const RAINS = [['auto', null], ['none', 0], ['drizzle', .25], ['steady', .5], ['heavy', .85], ['storm', 1.2]];
 const Rain = {
   // a shower every now and then: about 13 minutes per turn, sometimes nothing comes of it
-  sky() { const T = 780, u = W0.t / T + (W0.st.seed % 991) / 9, k = fl(u), r = new Rng(hash(W0.st.seed, k, 5150)), on = r.ok(.62), a = r.f(.12, .55), len = r.f(.16, .36), v = r.f(.3, .95), f = u - k; return on ? v * smooth(a, a + .035, f) * (1 - smooth(a + len, a + len + .05, f)) : 0; },
-  step(dt) { const g = smooth(.35, .8, W0.g), set = RAINS[Cfg.snow][1], v = (set === null ? this.sky() : set) * g; W0.rain += (v - W0.rain) * Math.min(1, dt * .35); if (W0.rain < .004) W0.rain = 0; W0.wet = clamp(W0.wet + dt * (W0.rain > .05 ? W0.rain / 22 : -1 / 260)); Snd.rain(W0.rain); },
+  sky() { const T = 780, u = W0.t / T + (W0.st.seed % 991) / 9, k = fl(u), r = new Rng(hash(W0.st.seed, k, 5150)), on = r.n() < lerp(.62, .32, W0.heat || 0), a = r.f(.12, .55), len = r.f(.16, .36), v = r.f(.3, .95), f = u - k; return on ? v * smooth(a, a + .035, f) * (1 - smooth(a + len, a + len + .05, f)) : 0; },
+  step(dt) { const g = smooth(.35, .8, W0.g), set = RAINS[Cfg.snow][1], v = (Dev.rain !== null ? Dev.rain : set === null ? this.sky() : set) * g; W0.rain += (v - W0.rain) * Math.min(1, dt * .35); if (W0.rain < .004) W0.rain = 0; W0.wet = clamp(W0.wet + dt * (W0.rain > .05 ? W0.rain / 22 : -1 / 260)); Snd.rain(W0.rain); },
 };
-W0.rain = 0; W0.wet = 0;
+W0.rain = 0; W0.wet = 0; W0.heat = 0;
 
 // ---------------------------------------------------------------- puddles lie in his lane, and always in the same places
 const Puddle = {
   at(i) { const s = W0.world.seed0; if (h01(s, i, 401) > .6) return null; const x = i * 76 + 14 + fl(h01(s, i, 402) * 48); return { i, x, r: 8 + h01(s, i, 403) * 7, dry: h01(s, i, 404) * .45, jump: h01(s, i, 405) < .36 }; },
-  size(p) { return W0.world.val(p.x, 'g') < .5 ? 0 : smooth(p.dry, p.dry + .4, W0.wet); },
+  size(p) { return W0.world.val(p.x, 'g') < .5 || W0.world.val(p.x, 'sand') > .3 ? 0 : smooth(p.dry, p.dry + .4, W0.wet); },
   each(a, b, fn) { for (let i = fl(a / 76) - 1; i <= fl(b / 76) + 1; i++) { const p = this.at(i); if (p) fn(p, this.size(p)); } },
   draw(cam) {
     if (W0.wet < .02) return; const { W, H, GY, col, lid } = F, P = W0.P, sky = [mixc(P.hor, '#ffffff', .12), mixc(P.mid, P.hor, .4), P.mid];
@@ -114,7 +115,7 @@ const Achoo = {
 };
 // half a minute into a new season he notices that a santa hat is a bit much
 let hatT = 0; function newSeason(dt) { if (Clw.act !== 'walk' || Clw.appt || Cfg.study || !Clw.hat || hatsNow().includes(Clw.hat) || Math.abs(W0.g - .5) < .1) { hatT = 0; return; } hatT += dt; if (hatT > (isSpring() && XMAS.includes(Clw.hat) ? 2 : 30)) { hatT = 0; Clw.start('hatswap'); } }
-const springStep = dt => { newSeason(dt); Bow.step(dt); Crush.step(dt); Achoo.step(dt); Puddle.meet(); Wear.step(); };   // once a frame, after he has moved
+const springStep = dt => { newSeason(dt); Bow.step(dt); Crush.step(dt); Achoo.step(dt); Puddle.meet(); Wear.step(); Sun.step(dt); };   // once a frame, after he has moved
 
 // ---------------------------------------------------------------- who is out and about
 const nearTown = () => 'village market city ginger'.includes(BIOMES_AT());
@@ -139,7 +140,7 @@ Object.assign(EV, {
   snail() { // overtakes nobody
     const a = animal('snail', { vx: R0.ok(.5) ? 1.4 : -1.4, rate: 1.2 }); let s = 0; a.think = () => { if (!s && a.x - Clw.wx < 26) { s = 1; if (free() && R0.ok(.6)) { Bubbles.say(a, R0.pick(['...on your left.', 'no rush.', 'i left in 2019.', 'indexing...', 'brb.'])); later(2.2, () => free() && Bubbles.say(Clw, R0.pick(['take your time.', 'respect.', 'same pace as my build.']))); } } }; },
   ducks() { const n = R0.i(3, 5), d = R0.ok(.5) ? 1 : -1; for (let i = 0; i <= n; i++) { const m = i === 0; W0.actors.push({ kind: m ? 'mum' : 'duckling', x: d > 0 ? W0.cam - 16 - i * 9 : W0.cam + F.W + 16 + i * 9, by: -5, z: -2, t: i * .6, step(dt) { this.t += dt; this.x += (d > 0 ? 27 : -4) * dt; if (this.t > 46 + i || (d > 0 && this.x - W0.cam > F.W + 40)) this.dead = 1; }, draw(q, x) { if (W0.world.val(this.x, 'lake', 260) < .55) return; const y = F.GY - 6 + rnd(Math.sin(this.t * 1.6) * .6); F.blit(CR[this.kind][0], x, y, 1, { flip: d < 0 }); F.rect(x - (m ? 5 : 2), y, m ? 10 : 5, 1, mixc(W0.P.mid, '#ffffff', .4), 5); } }); } },
-  owl() { const o = near(['oak', 'sign', 'pine', 'birch'], 90, 500), y = o ? Math.min(o.s.h * (o.kind === 'sign' ? 1 : .42), 26) : 0; if (!o) return; const a = critter('owl', { x: o.x, by: 0, z: 2.8 }); a.by = -fl(y) + (o.by || 2) + (o.kind === 'sign' ? 2 : 0); a.noShadow = 1; let s = 0; a.think = () => { a.face = a.x > Clw.wx ? -1 : 1; if (!s && a.x - Clw.wx < 44) { s = 1; if (free() && R0.ok(.5)) Bubbles.say(a, R0.pick(['who?', 'whom.', 'hoo.'])); } }; },
+  owl() { const o = near(['oak', 'sign', 'pine', 'birch', 'tree', 'giant'], 90, 500), y = o ? Math.min(o.s.h * (o.kind === 'sign' ? 1 : .42), 26) : 0; if (!o) return; const a = critter('owl', { x: o.x, by: 0, z: 2.8 }); a.by = -fl(y) + (o.by || 2) + (o.kind === 'sign' ? 2 : 0); a.noShadow = 1; let s = 0; a.think = () => { a.face = a.x > Clw.wx ? -1 : 1; if (!s && a.x - Clw.wx < 44) { s = 1; if (free() && R0.ok(.5)) Bubbles.say(a, R0.pick(['who?', 'whom.', 'hoo.'])); } }; },
   manul() { // the grumpiest cat on earth. do not perceive him
     const a = animal('manul', { vx: 0, face: -1 }); let s = 0; a.think = () => { const d = a.x - Clw.wx; a.face = d > 0 ? -1 : 1; if (!s && d < 42) { s = 1; if (free()) { Clw.setMode('look', 4); if (R0.ok(.6)) Bubbles.say(a, R0.pick(['no.', '...', 'you saw nothing.', 'keep walking.', 'i am not fat. i am insulated.'])); if (R0.ok(.4)) later(2.6, () => free() && Bubbles.say(Clw, R0.pick(['yes, sir.', 'so round. so angry.', 'understood.']))); } } }; },
   pigeons() { const n = R0.i(4, 7), x0 = W0.cam + F.W + 26; let up = 0; for (let i = 0; i < n; i++) { const a = critter('pigeon', { x: x0 + i * 8 + R0.f(0, 5), by: R0.i(3, 12), face: R0.ok(.5) ? 1 : -1, vx: 0, rate: 7 }); a.z = a.by > 8 ? 6 : 3.6; let q = R0.f(.3, 1.5); a.think = dt => { if (!up && a.x - Clw.wx < 24) { up = 1; Snd.chirp(); } if (up) { a.fly = (a.fly || 0) + dt; a.noShadow = 1; a.vx = 30 + i * 4; a.by -= dt * (24 + i * 3); a.pose = null; if (a.by < -F.GY) a.dead = 1; return; } q -= dt; if (q < 0) { q = R0.f(.4, 1.8); a.peck = R0.ok(.5); a.vx = R0.ok(.3) ? R0.f(-6, 6) : 0; } a.pose = a.peck ? 'pigeonPeck' : null; }; const d0 = a.draw; a.draw = function (o, x, y) { if (this.fly) F.blit(CR.pigeonFly[fl(this.t * 10) % 2], x, y, 1); else d0.call(this, o, x, y); }; } },
@@ -155,7 +156,9 @@ Object.assign(GAP, { pollen: 5, dandelion: 14, butterflies: 7, hedgehog: 12, fro
 
 // which things belong to which season. everything not named here happens all year. (Dir.go asks for both)
 const WINTERY = new Set(['flake', 'shiver', 'snowman', 'skate', 'slip', 'dump', 'treestar', 'sleigh', 'snowball', 'snowfox', 'seal', 'parade']), SPRINGY = new Set(['pollen', 'dandelion', 'butterflies', 'hedgehog', 'frogs', 'snail', 'ducks']);
-const inSeason = o => { const no = isSpring() ? WINTERY : SPRINGY, q = {}; for (const k in o) if (!no.has(k)) q[k] = o[k]; return q; };
+const HOTTEST = new Set(), MILD = new Set(['pollen', 'dandelion', 'present', 'sparkler']);   // only in summer (heat.js), and not in summer
+const fitsSeason = (k, id = Season.id()) => !(id === 'winter' ? SPRINGY.has(k) || HOTTEST.has(k) : WINTERY.has(k) || (id === 'summer' ? MILD : HOTTEST).has(k));
+const inSeason = o => { const id = Season.id(), q = {}; for (const k in o) if (fitsSeason(k, id)) q[k] = o[k]; return q; };
 // the small things of spring and of the new places, on top of the usual ones
 function springSmall(b, n) { const IN = q => q.includes(b), dry = W0.rain < .1; return { pollen: dry && !n ? { none: 1, some: 6, drama: 9 }[W0.world.seg(Clw.wx).st.pollen] : 0, dandelion: dry && IN('meadow village birch hike') ? 1 : 0, butterflies: dry && !n && b !== 'city' ? 1.8 : 0, hedgehog: IN('forest birch meadow village') ? .9 : 0, frogs: IN('lake forest bamboo') || W0.wet > .4 ? 1.6 : 0, snail: W0.wet > .3 ? 1.4 : .4, ducks: b === 'lake' ? 2.4 : 0, owl: IN('forest birch') ? (n ? 1.2 : .4) : 0, manul: IN('pass hike') ? 1 : 0, pigeons: IN('city market') && !n ? 1.8 : 0, pinksheep: IN('meadow pass') ? .01 : 0, present: IN('village market city ginger') ? .7 : .12, sparkler: n ? (IN('village market city ginger') ? 1 : .1) : 0, forage: dry && !n && IN('meadow birch forest hike tulips') ? .9 : 0, fish: b === 'lake' && dry ? 2.6 : 0, heart: .1 }; }
 
@@ -176,4 +179,4 @@ TALK.push(...[
   { w: 'linus', L: ['who merged spring without a review?', '>it looked fine in staging.'] }, { w: 'rms', L: ['are these flowers free?', '>as in beer or as in bees?', '...i like you.'] },
   { w: 'fox', L: ['i hid something here in winter.', '>what was it?', 'if i knew that, it would not be hidden.'] }, { w: 'bunny', L: ['remember when there were 10 of us?', '>in binary, yes.', 'we moved to hexadecimal.'] }, { w: 'duck', L: ['quack.', '>...wait. why DOES it work?', 'quack.'] }, { w: 'cat', L: ['i brought you a bug.', '>thank you?', 'it is reproducible.'] }, { w: 'owl', L: ['you are up late.', '>daylight saving.', 'you cannot save daylight. i tried.'], n: 1 },
 ].map(d => ({ ...d, s: 's' })));
-Object.assign(HEIGHT, { doe: 11 }); TIPS.push('open a window. the real one', 'the seasons follow your calendar. or ask for one in the settings', 'every third puddle is legally his');
+Object.assign(HEIGHT, { doe: 11 }); TIPS.all.push('open a window. the real one', 'the seasons follow your calendar. or ask for one in the settings'); TIPS.spring.push('every third puddle is legally his');

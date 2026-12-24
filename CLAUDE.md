@@ -1,7 +1,7 @@
 # Clawd's endless adventure: project memory
 
 A cozy, endless pixel-art walk. Clawd (the orange Claude Code mascot) strolls along a road and you watch, mostly while studying.
-Winter and spring are finished. **Next up: summer and autumn** (see "What's next"). Read `docs/history.md` for the full story, every bug and every request.
+Winter, spring and summer are finished. **Next up: autumn, and a few more summer places** (see "What's next"). Read `docs/history.md` for the full story, every bug and every request.
 
 - **Live:** https://fugaiii.github.io/clawd-endless-adventure/ (GitHub Pages, deploys from `main`, about a minute after a push)
 - **Repo:** fugaiii/clawd-endless-adventure. The owner asked for pushes straight to `main`.
@@ -33,6 +33,8 @@ Winter and spring are finished. **Next up: summer and autumn** (see "What's next
 17. **Speech bubbles stand still and stay low.** Never up and down with his steps, and right above whoever talks. An answer replaces the line before it instead of being stacked on top. Friends talk beside him if there's room, over his hat if not (`Bubbles`, `dev/bubble.js` checks both).
 18. **Nobody teleports.** Clawd moves into a pose and out of it again. Zen is the official emoji frame by frame (`ZEN`, `ZEN_IN`, `ZEN_BREATH`, `ZEN_OUT`) and lasts 45 to 80 seconds.
 19. **Small friends come to him** (`hopIn`), they don't wait on the road like statues.
+20. **Every season keeps to itself.** No pines in spring and summer (`LEAFY`), and tips, signs, verbs, songs and small talk know the season (`TIPS.winter`, `SIGNS_SUMMER`, `VERBS3`, ...). "yellow snow is deprecated" next to a tulip was a bug report.
+21. **Nothing on his face, really nothing:** the sunglasses sit on top of his head, and wind lines or anything else drawn near him go around him. A white dash across his face reads as a mouth.
 
 ## How it works
 Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sharing globals, loaded in this order:
@@ -47,6 +49,7 @@ Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sha
 | `js/sky.js` | time-of-day palettes (`KEYS`), moon, `Clouds`, `AURORAS`, real `CONST`ellations |
 | `js/world.js` | `BIOMES`, `NEXT` (which biome follows which), `MARKS`, `SIGNS`, `makeStyle(seed)`, chunk generation |
 | `js/places.js` | leaves, blossoms, meadow, hike, lookout, city: `KINDS`, spring `BIOMES`, `NEXT`, `MARKS` |
+| `js/summer.js` | leafy trees, the beach, `Shore` (tide, open water), `Deep` (the deep forest), sunflowers, `SUMMER_LOOK`, `NEXT.summer` |
 | `js/scene.js` | paints a frame back to front, snowflakes, speech `Bubbles`; `W0` is the world state |
 | `js/clock.js` | the viewer's clock, Clawd's bedtime, the bitcoin price |
 | `js/acts.js` | `ACTS`: everything Clawd does; `Clw` is Clawd; `seated()` handles getting on and off things |
@@ -58,6 +61,8 @@ Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sha
 | `js/love.js` | Clawdia and `Crush` |
 | `js/train.js` | the station, the ride (`Train`), the sunset `Lookout` |
 | `js/moves.js` | the official claude.dev animations, redrawn from the owner's recordings: hello, skating and spinning, present, rainbow, heart, rose, basket, fishing, sparkler, `lean`, `bashful`, `blushOn`, and `Bow` (the rainbow in the sky) |
+| `js/heat.js` | summer: `Sun` (his mood about it), `Swim` and `RINGS`, tub of ice cream, digging in, sandcastle, hissing, shade, fan, beach animals, summer talk, `Heat` (when it happens) |
+| `js/dev.js` | `Dev`, the secret menu: tap the invisible button top left five times |
 | `js/main.js` | sizing, weather, the 30 fps loop, `window.road` console toys |
 
 Good to know:
@@ -71,6 +76,8 @@ Good to know:
 - All files share one global scope: check that a new `const` isn't taken (`SPIN` and `RED` were).
 - Changing the order or number of random calls in `makeStyle` changes everybody's saved worlds. Append, don't insert.
 - Settings live in localStorage under `clawd-road`. Old values must still load.
+- `make()` calls every kind as `(r, st, g, arg, heat)`. A kind with a fifth parameter of its own gets a number there: that broke the cherry grove once.
+- **Dev menu** (`js/dev.js`): a new `EV` shows up under "sky, rare" by itself. Give it a name in `LABEL`, a spot in `GROUPS`, and if it needs a place, an hour or a season, a line in `NEED`. It never changes the viewer's settings.
 
 **To add a biome:** sprites in `scenery.js`, a `case` in `World.make`, an entry in `BIOMES`, `MARKS` and `NEXT`, a seat in `SEAT` (`events.js`), optional critters, dialogue (`b: 'name'`, and `SAY_AT` in `poke.js`) and events.
 **To add an animal:** ASCII art in `ART` and colours in `COATS` (`critters.js`), `HEIGHT`, an `EV` entry, a weight in `Dir.step` and a `GAP` (`events.js`), then `node dev/animals.js name`.
@@ -80,7 +87,7 @@ Needs Playwright with Chromium. Serve the folder first: `python3 -m http.server 
 
 - `node dev/fuzz.js 1` (several seeds in parallel), `node dev/soak.js '["name", 3, {}, null]'`, also with `{"study":1}` (must report 0 stops and 0 bubbles) and `{"real":1}`
 - `node dev/bar.js` for the bar, `node dev/steps.js` for footstep sync, `node dev/ui.js` for the settings on a phone and a PC
-- `node dev/poke.js` for poking and waking him up, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory, `node dev/bubble.js` for jumping bubbles, `node dev/wear.js` for hats, coats and umbrellas in every pose, `node dev/season.js` for the calendar in seven time zones and changing seasons by hand
+- `node dev/poke.js` for poking and waking him up, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory, `node dev/bubble.js` for jumping bubbles, `node dev/wear.js` for hats, coats and umbrellas in every pose, `node dev/season.js` for the calendar in seven time zones and changing seasons by hand, `node dev/summer.js` for pines, tips, goblins and the sea, `node dev/menu.js` presses every button in the dev menu
 - All of them take another port: `PORT=8792 node dev/fuzz.js 1`. Each needs about a minute or less, so run a few side by side
 - `node dev/shots.js ... out.png` for whole screens, `node dev/closeup.js` for a film strip of any act or event, then LOOK at the picture. Most visual bugs were only found that way.
 
@@ -92,13 +99,14 @@ Claude can't hear audio: measure what can be measured and say so.
 3. No model names in commits. The README's last line stays "Made by fugaiii with Claude Code".
 4. This repo is public: nothing private in it.
 
-## Seasons (winter and spring are finished)
+## Seasons (winter, spring and summer are finished)
+- `heat` is the second number next to `g`: 0 spring, 1 high summer, also per stretch of road (`seg.heat`, `W0.heat`). `isSpring()` only means "no snow", so it's true in summer too. `isSummer()` and `Season.id()` tell them apart.
 - `g` = how green: 0 deep winter, 1 full spring, in between melting snow and first flowers. **It belongs to a stretch of road** (`seg.g`), so one road can hold two seasons. `W0.g` is the smoothed value where he walks, `isSpring()` is `W0.g > .5`.
-- `Season` (`js/season.js`): "auto" follows the calendar, two weeks around the change, the south is six months off, guessed from the time zone (`Cfg.hemi` overrides it). `Cfg.season`: 0 auto, 1 winter, 2 spring. While summer and autumn aren't built, spring lasts until mid October.
+- `Season` (`js/season.js`): "auto" follows the calendar, two weeks around the change, the south is six months off, guessed from the time zone (`Cfg.hemi` overrides it). `Cfg.season`: 0 auto, 1 winter, 2 spring, 3 summer. Summer starts around 1 June. While autumn isn't built, it lasts until mid October.
 - **Snow is paint on top.** Colours from `SNOW` are remembered by `Spr.cover` and melted off by `melt()`. Always paint the real thing first and the snow second, and never use a `SNOW` colour for something that isn't snow.
 - `World.bend(x, {...})` cuts the road off beyond the screen and lays another one: a new season (new seed, he just keeps walking), the city for the train, the lookout for a sunset. Far layers change over later, beyond their own edge.
-- `SPRING_LOOK` (`js/places.js`) is what an old biome looks like in spring. `WINTERY` and `SPRINGY` (`js/spring.js`) say which events belong to one season. `TALK` lines take `s: 'w'` or `s: 's'`.
-- World names starting with a place visit it right away (`city-1`, `sakura-1`, `meadow-1`, `hike-1`, `lookout-1`, ...). `love` in the name makes him fall for Clawdia.
+- `SPRING_LOOK` (`js/places.js`) is what an old biome looks like in spring. `WINTERY` and `SPRINGY` (`js/spring.js`) say which events belong to one season. `HOTTEST` is only for summer, `MILD` never in summer. `TALK` lines take `s` with the letters of their seasons: `'w'`, `'s'`, `'h'` (hot), or `'sh'`.
+- World names starting with a place visit it right away (`city-1`, `sakura-1`, `meadow-1`, `hike-1`, `lookout-1`, ...). `beach-1`, `sea-1`, `deepwood-1` and `sunflower-1` bring the summer with them. `goblin` in the name makes him a goblin. `love` in the name makes him fall for Clawdia.
 
 **Decided by the owner on 23 December 2026, keep it this way:**
 - Picking a season by hand rolls a new seed. He doesn't jump, the new season comes towards him.
@@ -115,8 +123,18 @@ Claude can't hear audio: measure what can be measured and say so.
 - Wisteria tunnel and tulip fields in spring. Gingerbread lane is a rare street next to a winter village (`Lookout.sweet`), so old winter worlds keep their roads.
 - The train is in every season: he's alone in the cabin, and it goes to the city (or from the city to the countryside).
 
+**Summer, decided by the owner on 24 December 2026:**
+- The seed decides what he makes of the sun (`st.sun`): 40% love it, 35% mixed, 25% goblin. A goblin hisses at it, runs from shade to shade, hides under a parasol, stands in front of a fan ("aaaAAAaaa"), melts.
+- **A whole tub of ice cream** (`tub`), because the owner loves those and hates going outside. Rarely with Clawdia and two spoons.
+- He's a crab, so **he digs himself into the sand** up to his eyes (`bury`). Rarely Clawdia does it next to him (`herSand`).
+- Sometimes the road runs into the sea and he floats in a **swim ring**, a different one each time (`RINGS`: donut, flamingo, duck, melon, classic, tux, shark). He never stops for it, so it works in study mode too. Nothing that needs a road happens out there (`Shore.ahead`, `Heat.afloat`).
+- The tide eats footprints and sandcastles (`Shore.step`).
+- **A very dense forest:** `deepwood`, three walls of leaves and trunks you can't see the end of.
+- The tulip fields grow sunflowers, the cherry grove has cherries, the wisteria tunnel has grapes. Baby turtles and the gull that steals his cone are very rare.
+- The dev menu opens with five taps on an invisible button, top left.
+
 ## What's next
-- **Summer and autumn.** Add them to `Season.list`, `green()` needs a second axis then (green is only "how melted").
-- **Summer, decided by the owner:** it is both, and the seed decides how much. Some Clawds love it (beach, ice cream, swimming), some hate it (complaining in the shade, looking for a fan, hissing at the sun like a proper goblin: the owner's own words). New Clawdia events for summer too. Fishing and the basket stay in summer.
-- Ideas for later: a beach with sandcastles and a tide, sunflower fields, fireflies in a jar, a campsite, a harbour town, sharing one ice cream with Clawdia, a night swim, a pumpkin patch, a foggy autumn forest, piles of leaves to jump into, a corn maze, a harvest market.
+- **Autumn.** `Season.list` and `Season.now()` need a fourth season, and `heat` could fall again while `g` stays 1.
+- More summer: a harbour town, a campsite with fireflies in a jar, a night swim in glowing water.
+- Ideas for later: a pumpkin patch, a foggy autumn forest, piles of leaves to jump into, a corn maze, a harvest market.
 - A southern sky could get its own constellations, like the Southern Cross.

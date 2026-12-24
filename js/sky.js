@@ -17,8 +17,8 @@ const KEYS = [
 ];
 const rgbOf = c => { c = C(c); return [c & 255, c >> 8 & 255, c >> 16 & 255]; };
 const packA = a => pack(clamp(rnd(a[0]), 0, 255), clamp(rnd(a[1]), 0, 255), clamp(rnd(a[2]), 0, 255));
-function paletteAt(h, st, over, g = 0) {
-  h = mod(Season.warp(mod(h, 24), g), 24); let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
+function paletteAt(h, st, over, g = 0, heat = 0) {
+  h = mod(Season.warp(mod(h, 24), g, heat), 24); let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
   const A = KEYS[i], B = KEYS[i + 1], t = smooth(A[0], B[0], h), P = { h };
   const m = k => mixc(A[k], B[k], t), night = lerp(A[9], B[9], t);
   const tn = c => mixc(c, st.nightTint, night * .3);     // each world leans its nights a slightly different colour
@@ -27,7 +27,8 @@ function paletteAt(h, st, over, g = 0) {
   P.stars = night * (1 - over * .8); P.lamp = lerp(A[10], B[10], t); P.night = night;
   const a = A[7].map((v, k) => lerp(v, B[7][k], t) * (1 - over * .06)), hz = rgbOf(ov(m(8)));
   if (g > 0) { const gr = packA([118 * a[0], 158 * a[1], 104 * a[2]]); P.hill = mixc(P.hill, gr, .5 * g); P.mtS = mixc(P.mtS, gr, .16 * g); P.mtL = mixc(P.mtL, gr, .1 * g); P.leaf = packA([150 * a[0], 190 * a[1], 116 * a[2]]); }
-  P.a = a; P.haze = ov(m(8)); P.over = over;
+  if (heat > 0) { const d = smooth(7.6, 9.6, h) * (1 - smooth(13.6, 15.6, h)) * heat * (1 - over * .7); P.top = mixc(P.top, '#2f86e0', .42 * d); P.mid = mixc(P.mid, '#7cc6f4', .4 * d); P.hor = mixc(P.hor, '#fdf0cf', .3 * d); P.hill = mixc(P.hill, packA([84 * a[0], 140 * a[1], 84 * a[2]]), .3 * heat); }   // summer: a deeper blue, a pale hot horizon
+  P.a = a; P.haze = ov(m(8)); P.over = over; P.heat = heat;
   P.amb = [null, [...a, ...hz, .0, 1], [a[0] * .92, a[1] * .94, a[2], ...hz, .34, .7], [a[0], a[1], a[2], ...hz, .5, .5]];
   P.alt = st.altLight; P.iceF = mixc(P.mid, packA([190 * a[0], 215 * a[1], 240 * a[2]]), .55); P.iceHi = mixc(P.iceF, '#ffffff', .35);
   P.snowF = packA([255 * a[0], 255 * a[1], 255 * a[2]]); P.smoke = mixc(packA([215 * a[0], 220 * a[1], 240 * a[2]]), P.mid, .25);
@@ -50,7 +51,7 @@ const Sky = {
     return { moon: u >= 0 && u <= 1 ? arc(u, .66, .24, 1) : null, sun: v >= -.05 && v <= 1.05 ? arc(v, low, .22, smooth(-.05, .04, v) * (1 - smooth(.96, 1.05, v))) : null };
   },
   draw(P, st, t) {
-    const { W, H, GY } = F, key = W + 'x' + H + ':' + P.h.toFixed(3) + ':' + P.over.toFixed(2);
+    const { W, H, GY } = F, key = W + 'x' + H + ':' + P.h.toFixed(3) + ':' + P.over.toFixed(2) + ':' + (P.heat || 0).toFixed(1);
     if (!this.buf || this.buf.length !== W * H || this.key !== key) { this.key = key; this.render(P, st); }
     F.col.set(this.buf); F.lid.fill(5);
     const sky = GY - 18;

@@ -336,6 +336,44 @@ const HATS = {
     ...hFFFFFFFFFFFFn...
     ...hFFFFFFFFFFFnn...
     ..oooooooooooooooo..`, 2, 0, { F: '#c86a4a', h: '#e28f6a', n: '#94442f', l: '#8fcb84' }],
+  // summer. the sunglasses sit on top of his head: nothing goes on his face but his eyes
+  shades: [`
+    ..RRRRRRR..RRRRRRR..
+    ..RkSSkkRRRRkSSkkR..
+    ..RkSkkkRHHRkSkkkR..
+    ..RkkkkkR..RkkkkkR..
+    ...HHHHH....HHHHH...`, 1, 0, { H: '#a8303a', k: '#2a2638' }],
+  melon: [`
+    ......lEEEEEEe......
+    ....lEEeEEEeEEEe....
+    ...lEeEEEeEEEeEEe...
+    ..lEEeEEEeEEEEeEEe..
+    ..lEeEEEEeEEEEeEEe..
+    ..lEEeEEEEeEEEeEee..
+    .WWWWWWWWWWWWWWWWWw.
+    .RRKRRRRKRRRRKRRRHm.
+    ..oooooooooooooooo..`, 2, 0, { l: '#8fcb84' }],
+  captain: [`
+    ......WWWWWWWW......
+    ...WWWWWWWWWWWWww...
+    ..WWWWWWWWWWWWWwwL..
+    ..wWWWWWWWWWWWwwwL..
+    ...VbbbbbUUbbbbbX...
+    ...VbbbbUYYUbbbbX...
+    ...VbbbbbUUbbbbbX...
+    .kkkkkkkkkkkkkkkkkX.
+    ..oooooooooooooooo..`, 2, 0, { k: '#2a2638' }],
+  paperboat: [`
+    .........WW.........
+    ........WWLL........
+    .......WWWLLL.......
+    ......WWWWLLLL......
+    .WW..WWWWWLLLLL..LL.
+    .WWWWWWWWWLLLLLLLLL.
+    ..WWWWWWWWWWWWLLLL..
+    ..WWWWWWWWWWWWWLLL..
+    ..wwwwwwwwwwwwwwgg..
+    ..oooooooooooooooo..`, 2, 0, { L: '#d3d8ea', g: '#a9b0c8' }],
   party: [`
     ........UUU.........
     .......UUUUY........
@@ -354,6 +392,7 @@ const HATS = {
 const HAT_NAMES = {
   knit: 'the good hat', santa: 'santa hat', beanie: 'red beanie', bobble: 'pom-pom hat', ushanka: 'ushanka', antlers: 'antlers', elf: 'elf hat', tophat: 'fancy top hat',
   straw: 'straw hat', flowercrown: 'flower crown', bucket: 'bucket hat', bee: 'bee hat', flowerpot: 'an actual flower pot',
+  shades: 'sunglasses, up there', melon: 'half a melon', captain: 'captain hat', paperboat: 'paper boat',
   tree: 'an entire tree', bow: 'gift bow', frog: 'frog hat', wizard: 'wizard hat', mushroom: 'mushroom hat', party: 'party hat', earmuffs: 'earmuffs', headphones: 'headphones',
 };
 function drawHat(f, info, name, dx, dy) { // no hat ever covers his eyes: they're remembered and put back on top
@@ -373,8 +412,8 @@ function putHat(f, info, name, dx = 0, dy = 0) {
   f.art(rows, rnd(x + w / 2 - aw / 2) + (left ? -nx : nx), y - rows.length + sink, { flip: left, map: { ...map, o: info.shade || null } });
 }
 // what he'd pick from behind his back, by season
-const WARM = ['straw', 'flowercrown', 'bucket', 'bee', 'flowerpot'], XMAS = ['santa', 'elf', 'antlers', 'tree'], COLD = ['santa', 'beanie', 'bobble', 'ushanka', 'antlers', 'elf', 'tree', 'earmuffs', 'knit'];
-const hatsNow = () => Object.keys(HAT_NAMES).filter(h => !(W0.g > .5 ? COLD : WARM).includes(h));
+const WARM = ['straw', 'flowercrown', 'bucket', 'bee', 'flowerpot'], SUNNY = ['shades', 'melon', 'captain', 'paperboat'], XMAS = ['santa', 'elf', 'antlers', 'tree'], COLD = ['santa', 'beanie', 'bobble', 'ushanka', 'antlers', 'elf', 'tree', 'earmuffs', 'knit'];
+const hatsNow = () => Object.keys(HAT_NAMES).filter(h => W0.g > .5 ? !COLD.includes(h) && (W0.heat > .5 || !SUNNY.includes(h)) : !WARM.includes(h) && !SUNNY.includes(h));
 const hatH = n => n in HATS ? rowsOf(HATS[n][0]).length - HATS[n][1] : 4;
 function hatSprite(name) { const s = new Spr(34, 32, 17, 29); drawHat(s, { x: 9, top: 23, w: 16, view: 'front', shade: null }, name); return s; }
 

@@ -66,12 +66,13 @@ const Poke = {
     if (Clock.groggy() > .1) L.push('loading... please wait.', 'boop received. reply in 3 to 5 days.', 'i am not awake enough for this.', 'you did this to me.', 'where is the cocoa. where.');
     if (W0.rain > .2) L.push('you poke me in the RAIN?', 'your finger is wet. ew.', ...(Wear.kind === 'umbrella' ? ['mind the umbrella.', 'under here it is just me and the rain. and you.'] : []));
     if (!sp && W0.snow > .8) L.push('you knocked a snowflake off me.', 'i cannot see you. i can feel you.');
+    if (isSummer() && Sun.up()) L.push(...{ goblin: ['hsss. oh. it is you.', 'you are standing in my shade.', 'too hot for boops.', 'poke the sun. it deserves it.', 'can we go inside now?'], love: ['summer!!', 'warm finger. warm road. perfect.', 'did you pack snacks?'], mixed: ['i like summer. i do not like THIS much summer.', 'sticky boop.'] }[Sun.mood()]);
     if (W0.P.night > .6) L.push('it is late, you know.', 'shh. the stars are working.', 'should you be in bed?', 'boo. (it is dark. i had to.)');
     L.push(...(SAY_AT[b] || [])); return L;
   },
   line(n) {
     if (n > 5) return this.fresh(SAY[6]); const many = { 25: '25 pokes today. i keep a log.', 50: '50 pokes. do you want a loyalty card?', 100: 'poke number 100. there is no prize.', 256: '256 pokes. i just rolled over to 0. hi!', 404: 'poke 404: patience not found.' }[UI.stats.pokes]; if (many) return many;
-    const near = n < 5 ? this.now() : [], any = [...SAY[n], ...(n === 5 ? HATE[isSpring() ? 's5' : 'w5'] : []), ...(n > 3 && UI.stats.storms ? HATE.again : [])], worn = L => Math.min(...L.map(l => this.told.get(l) || 0));
+    const near = n < 5 ? this.now() : [], any = [...SAY[n], ...(n === 5 ? HATE[isSummer() ? 'h5' : isSpring() ? 's5' : 'w5'] : []), ...(n > 3 && UI.stats.storms ? HATE.again : [])], worn = L => Math.min(...L.map(l => this.told.get(l) || 0));
     return this.fresh(near.length && R0.ok(Clw.act === 'walk' ? .4 : .8) && (Clw.act !== 'walk' || worn(near) <= worn(any)) ? near : any);   // (few lines fit a place, so on the road they wait until the others had their turn too)
   },
   // back from sulking
@@ -80,7 +81,7 @@ const Poke = {
 
 Object.assign(Clw, {
   // out like a light: on the bench once he's really on it, or behind the inn's upstairs window
-  asleep() { const a = this.a; if (a.woke) return false; if (this.act === 'inn') return !a.out && this.t > 3.4 && this.t - 2.2 < a.L - 3; return this.act === 'nap' && this.t >= a.t0 && this.dur - DOWN - this.t > WAKE; },
+  asleep() { const a = this.a; if (a.woke) return false; if (this.act === 'drift') return this.t > 1.6 && this.dur - this.t > 1.6; if (this.act === 'inn') return !a.out && this.t > 3.4 && this.t - 2.2 < a.L - 3; return this.act === 'nap' && this.t >= a.t0 && this.dur - DOWN - this.t > WAKE; },
   poke() {
     const now = W0.t; if (now - (this.lastPoke || -9) < .22) return; if (this.asleep()) { this.lastPoke = now; UI.count('pokes'); return this.stir(); }
     if (this.hidden || ['storm', 'back', 'inn'].includes(this.act)) return; this.lastPoke = now; UI.count('pokes');
@@ -95,8 +96,8 @@ Object.assign(Clw, {
   stir() {
     const a = this.a, inn = this.act === 'inn', p = a.stir = { n: a.stir && W0.t - a.stir.at < 20 ? a.stir.n + 1 : 1, at: W0.t }, n = p.n, love = Crush.kind() === 'love'; if (inn) Snd.knock(); else { Snd.pop(.6 + n * .05); if (this.snow > .3) burst(this.wx, F.GY - 10 + this.yo, 5, { v: 16, w: 8, life: .6 }); }
     const who = !inn ? this : a.pane = a.pane || { pitch: 1.25, head: () => [a.door.x - W0.cam + a.door.room[0] + 4, F.GY + a.door.by + a.door.room[1] - 1] }, say = L => Bubbles.say(who, Poke.fresh(L), { c: 'B', ink: '#000000' });
-    if (n < 3) return say([...SLEEP[1], ...(love ? SLEEP.love : [])]); if (n < 4) return say(inn ? [...SLEEP.inn3, ...SLEEP[3].slice(0, 6)] : SLEEP[3]); if (n < 5) return say([...SLEEP[4], ...(inn ? SLEEP.inn4 : a.blanket ? SLEEP.blanket : SLEEP.back)]);
+    if (n < 3) return say([...SLEEP[1], ...(love ? SLEEP.love : [])]); if (n < 4) return say(inn ? [...SLEEP.inn3, ...SLEEP[3].slice(0, 6)] : SLEEP[3]); if (n < 5) return say([...SLEEP[4], ...(inn ? SLEEP.inn4 : this.act === 'drift' ? ['gone fishing.', 'call the coast guard.'] : a.blanket ? SLEEP.blanket : SLEEP.back)]);
     const bed = a.night, late = bed && Clock.hour() < Clock.DAWN || Clock.hour() > 20; say([...SLEEP.up, ...(bed ? late ? SLEEP.night : SLEEP.morning : [])]); this.annoy = 3; this.calm = 20;
-    if (bed) Clock.rouse(); a.woke = 1; a.night = 0; Dir.brk = Math.max(Dir.brk, R0.f(600, 900)); if (inn) a.L = Math.min(a.L, this.t - 2.2 + 3.4); else this.dur = this.t + WAKE + DOWN;
+    if (bed) Clock.rouse(); a.woke = 1; a.night = 0; Dir.brk = Math.max(Dir.brk, R0.f(600, 900)); if (inn) a.L = Math.min(a.L, this.t - 2.2 + 3.4); else if (this.act === 'drift') this.dur = this.t + 1.5; else this.dur = this.t + WAKE + DOWN;
   },
 });

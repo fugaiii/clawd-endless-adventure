@@ -9,8 +9,8 @@ function resize() {
   const old = Clw.x; Clw.base = Clw.home = rnd(W * (port ? .4 : .36)); if (Clw.act !== 'storm' && Clw.act !== 'gone' && Clw.act !== 'back') { W0.cam += old - Clw.home; Clw.x = Clw.home; } Scene.fl = []; if (UI.paused) { Scene.draw(); particles(); ctx2d.putImageData(F.img, 0, 0); }   // (a resized canvas is empty, and nothing else draws while paused)
 }
 function loadWorld(name, keep) {
-  const w = W0.world = new World(name); W0.st = w.st; W0.cam = keep ? keep.cam : 0; W0.hour = keep ? keep.hour : w.st.hour; W0.extras = []; W0.actors = []; W0.prints = []; W0.fx = []; W0.auroraT = 0; W0.aurora = 0; W0.aurC = null; W0.timers = []; W0.rain = 0; W0.wet = 0; Wear.kind = null; Wear.said = 0; Train.line = null; Crush.who = null; Crush.blush = 0; Clw.snz = null; Clw.tissue = 0; W0.g = w.val(W0.cam + Clw.base, 'g', 500); Sky.con = null; Clouds.snap = 1; Clouds.clear = 0; Sky.key = ''; UI.turn && UI.newTurn();
-  Bubbles.list = []; Object.assign(Clw, { hidden: 0, appt: null, lost: null, mode: null, annoy: 0, react: null, snow: 0, x: Clw.base, hat: keep ? keep.hat : W0.g > .5 ? w.st.hat2 : w.st.hat }); Clw.start('walk'); Bow.t = Bow.his = Bow.was = 0; Wear.wide = 0; if (!keep && !Cfg.study) Clw.start('hello'); Dir.reset(w, W0.cam); Snd.setOrder(w.seed); if (Clock.shouldSleep()) EV.bed(1);
+  const w = W0.world = new World(name); W0.st = w.st; W0.cam = keep ? keep.cam : 0; W0.hour = keep ? keep.hour : w.st.hour; W0.extras = []; W0.actors = []; W0.prints = []; W0.fx = []; W0.auroraT = 0; W0.aurora = 0; W0.aurC = null; W0.timers = []; W0.rain = 0; W0.wet = 0; Wear.kind = null; Wear.said = Wear.sun = 0; Swim.ring = null; Swim.dip = 0; Shore.wet = null; Train.line = null; Crush.who = null; Crush.blush = 0; Clw.snz = null; Clw.tissue = 0; W0.g = w.val(W0.cam + Clw.base, 'g', 500); W0.heat = w.val(W0.cam + Clw.base, 'heat', 500); if (W0.g > .6) { W0.snow = 0; Scene.fl = []; } Sky.con = null; Clouds.snap = 1; Clouds.clear = 0; Sky.key = ''; UI.turn && UI.newTurn();
+  Bubbles.list = []; Object.assign(Clw, { hidden: 0, appt: null, lost: null, mode: null, annoy: 0, react: null, snow: 0, x: Clw.base, hat: keep ? keep.hat : W0.g > .5 ? W0.heat > .5 ? w.st.hat3 : w.st.hat2 : w.st.hat }); Clw.start('walk'); Bow.t = Bow.his = Bow.was = 0; Wear.wide = 0; if (!keep && !Cfg.study) Clw.start('hello'); Dir.reset(w, W0.cam); Snd.setOrder(w.seed); if (Clock.shouldSleep()) EV.bed(1);
   const f = document.getElementById('world'); if (f) f.value = name; document.getElementById('fade').animate([{ opacity: 1 }, { opacity: 0 }], { duration: keep ? 0 : 900, easing: 'steps(9)' });
 }
 function weather(dt) {
@@ -23,7 +23,7 @@ function weather(dt) {
   if (W0.aurora > .02) { const k = W0.t / 75 + st.seed % 9, i = fl(k), cyc = [AURORAS[i % 9], AURORAS[(i * 4 + 3) % 9]], [a, b, q] = W0.aur && W0.auroraT > 0 ? [W0.aur, W0.aur2, clamp(1 - W0.auroraT / 90)] : W0.aurora > .4 || !W0.aurC ? [cyc[0], AURORAS[(i + 1) % 9], smooth(.5, 1, k - i)] : [null]; if (a) { const w = [0, 1].map(n => rgbOf(mixc(a[n], b[n], q))); W0.aurC = W0.aurC ? W0.aurC.map((c, n) => c.map((v, m) => v + (w[n][m] - v) * Math.min(1, dt * .8))) : w; } } else W0.aurC = null;
   Clouds.step(dt, st.seed);
 }
-function clock(real) { const d = DAYS[Cfg.day][1]; if (Cfg.real) W0.hour = Clock.hour(); else if (d > 0) W0.hour = mod(W0.hour + real * 24 / (d * 3600), 24); }
+function clock(real) { const d = DAYS[Cfg.day][1]; if (Dev.hour !== null) W0.hour = Dev.hour; else if (Cfg.real) W0.hour = Clock.hour(); else if (d > 0) W0.hour = mod(W0.hour + real * 24 / (d * 3600), 24); }
 // when the settings are open the camera slides over, so the panel never sits on top of him
 function pan(dt) {
   const hud = document.getElementById('hud'), px = innerWidth / F.W, need = UI.open && innerWidth > 760 ? Math.min(F.W * .8, (hud.offsetWidth + 40) / px + 26) : 0;
@@ -32,10 +32,10 @@ function pan(dt) {
 }
 let last = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (UI.paused) { Clw.cool((now - last) / 1000); last = now; return; } if (now - last < 1000 / 30 - 5) return; const real = Math.min(36000, (now - last) / 1000 || .033); last = now; tick(real); }
+  requestAnimationFrame(frame); if (UI.paused) { Clw.cool((now - last) / 1000); last = now; return; } if (now - last < 1000 / 30 - 5) return; const real = Math.min(36000, (now - last) / 1000 || .033); last = now; if (Dev.on) Dev.extra(Math.min(.1, real)); tick(real); }
 function tick(real) {
   const dt = Math.min(.1, real);
-  W0.t += dt; W0.dt = dt; clock(real); if (W0.timers.length) { const due = W0.timers.filter(q => q[0] <= W0.t); if (due.length) { W0.timers = W0.timers.filter(q => q[0] > W0.t); for (const q of due) q[1](); } } weather(dt); W0.g += (W0.world.val(Clw.wx, 'g', 500) - W0.g) * Math.min(1, dt * .4); W0.P = paletteAt(W0.hour, W0.st, W0.over, W0.g); Dir.luck = LUCKS[Cfg.luck][1]; Dir.step(dt); Clw.cool(real); Clw.step(dt); springStep(dt);
+  W0.t += dt; W0.dt = dt; clock(real); if (W0.timers.length) { const due = W0.timers.filter(q => q[0] <= W0.t); if (due.length) { W0.timers = W0.timers.filter(q => q[0] > W0.t); for (const q of due) q[1](); } } weather(dt); W0.g += (W0.world.val(Clw.wx, 'g', 500) - W0.g) * Math.min(1, dt * .4); W0.heat += (W0.world.val(Clw.wx, 'heat', 500) - W0.heat) * Math.min(1, dt * .4); W0.P = paletteAt(W0.hour, W0.st, W0.over, W0.g, W0.heat * W0.g); Dir.luck = LUCKS[Cfg.luck][1]; Dir.step(dt); Clw.cool(real); Clw.step(dt); springStep(dt);
   pan(dt); const before = fl(W0.cam); W0.cam += W0.speed * dt; const moved = (fl(W0.cam) - before) / dt;
   for (const a of W0.actors) a.step && a.step(dt); W0.actors = W0.actors.filter(a => !a.dead && (a.layer || a.keep || a.x - W0.cam > -90)); W0.extras = W0.extras.filter(o => o.x - W0.cam > -110);
   for (const p of W0.fx) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } W0.fx = W0.fx.filter(p => p.t < p.life);

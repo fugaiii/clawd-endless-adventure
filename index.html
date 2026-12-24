@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Clawd's endless adventure</title>
-<meta name="claude:search" content="A cozy, endless pixel-art walk: Clawd, the little orange Claude Code mascot, strolls along a road through villages, forests, lakes, mountains, flower meadows, cherry groves and a city. The season follows your calendar, north or south: snow in winter, blossoms, rain and puddles in spring. Every visit rolls a new random world with its own houses, trees, weather and hat. Lo-fi music, a slow day and night cycle or your real clock, a study mode, naps, train rides, jokes, animals and rare surprises. An ambient study companion or screensaver, watched rather than played.">
+<meta name="claude:search" content="A cozy, endless pixel-art walk: Clawd, the little orange Claude Code mascot, strolls along a road through villages, forests, lakes, mountains and a city. The season follows your calendar, north or south: snow in winter, blossoms and puddles in spring, a beach, a deep forest and swim rings in summer. Every visit rolls a new random world. Lo-fi music, a slow day and night cycle or your real clock, a study mode, naps, train rides, jokes, animals and rare surprises. An ambient study companion or screensaver, watched rather than played.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e24">
 <style>
@@ -71,6 +71,11 @@ input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radiu
 #track{color:var(--dim);flex:1 1 100px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#clock{color:var(--gold);width:56px;text-align:right}
 /* messages borrow the stats line for a moment, so there is never an empty gap. both live below the scrolling part: nothing slides behind them, so they need no background */
 #foot{display:grid;flex:none;padding:2px 18px 10px}#foot>p{grid-area:1/1;margin:0}#note{color:var(--gold);font-size:14px}#foot.on #stats{visibility:hidden}
+/* the secret menu (js/dev.js). he and the bar are at the bottom, so it hangs from the top */
+#devkey{all:unset;position:fixed;left:0;top:0;width:64px;height:64px;z-index:1;opacity:0;cursor:default}
+#dev{position:fixed;z-index:3;top:max(10px,env(safe-area-inset-top));right:10px;width:min(430px,calc(100vw - 20px));max-height:calc(100dvh - 20px);display:flex;flex-direction:column;background:#262624f2;border-radius:10px;font-size:14px;line-height:1.3}#dev[hidden]{display:none}
+.dh{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px}.dh b{font-weight:400;font-size:16.5px;flex:none}#devs{flex:1 1 0;color:var(--dim);font-size:13px;line-height:17px;max-height:34px;overflow:hidden}.dc{display:flex;flex-wrap:wrap;gap:6px}#devt{padding:0 14px 10px;border-bottom:1px solid var(--line)}#devb{--f:linear-gradient(transparent,#000 10px,#000 calc(100% - 16px),transparent);-webkit-mask-image:var(--f);mask-image:var(--f);padding:12px 14px 18px;overflow-y:auto;scrollbar-color:var(--line) transparent}#devb p{margin:12px 0 6px;color:var(--dim);font-size:13px}#devb p:first-child{margin-top:0}#dev button.b{font-size:14px;min-height:34px}#dev button.sel{background:var(--clay);color:#201a16}.dh button.b{width:36px;padding:0}#dev.fold #devt,#dev.fold #devb{display:none}
+@media(max-width:900px){#dev{max-height:56dvh}}@media(hover:none){#dev button.b{min-height:40px}}
 #credit{margin:10px 0 0;font-size:13px}#credit a{color:var(--dim)}
 @media(max-width:900px){#bar{font-size:16.5px;line-height:22px;padding:9px 14px;gap:10px}#spin{width:14px;height:14px}#tip>div{font-size:14px;line-height:19px;padding:0 14px;gap:10px}#tip i{width:14px}#tip i::after{left:5px;width:9px;height:9px;border-width:0 0 2px 2px}#pause{width:46px}#hud{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(620px,calc(100vw - 12px - max(12px,env(safe-area-inset-left)) - env(safe-area-inset-right)));min-width:0;max-width:none}#txt{flex-direction:column;gap:0}#verb,#rest{height:22px;flex:none;width:100%}#rest{font-size:14px}#now{position:absolute;right:0;top:9px;font-size:14px}#hud.clk #verb{width:calc(100% - 78px)}}
 @media(hover:none){button.b,.st button{min-height:44px}.st button{width:48px}.sw::before{content:"";position:absolute;inset:-8px}}
@@ -81,6 +86,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radiu
 <body>
 <canvas id="road" role="img" aria-label="Clawd, a small orange pixel creature, walking along an endless road"></canvas>
 <div id="vig"></div><div id="fade"></div>
+<button id="devkey" type="button" tabindex="-1" aria-label="Nothing to see here"></button>
 <div id="hud">
   <div id="panelwrap"><div id="panel" inert><div id="fold"><div id="in">
     <div class="head"><h1>Cozy settings</h1><span>now passing: <span id="where">the snow</span></span></div>
@@ -113,6 +119,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radiu
 <script src="js/sky.js"></script>
 <script src="js/world.js"></script>
 <script src="js/places.js"></script>
+<script src="js/summer.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/acts.js"></script>
@@ -124,6 +131,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:24px;border:0;border-radiu
 <script src="js/love.js"></script>
 <script src="js/train.js"></script>
 <script src="js/moves.js"></script>
+<script src="js/heat.js"></script>
+<script src="js/dev.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

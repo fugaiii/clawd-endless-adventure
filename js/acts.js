@@ -29,23 +29,24 @@ const Clw = {
   },
   stepped(sp) {
     const k = fl(this.walked / 2) % 4, ice = W0.world.val(this.wx, 'ice') > .5; if (k % 2) return;
-    if (W0.world.val(this.wx, 'g') < .5 && W0.world.val(this.wx, 'pave') < .5) W0.prints.push({ x: this.wx - 6 + (k ? 9 : 0), y: k ? 9 : 8, t: W0.t, life: ice ? 5 : 24 }); if (W0.prints.length > 160) W0.prints.shift();
+    const sand = W0.world.val(this.wx, 'sand', 130) > .5; if (Swim.on()) return UI.step(); if (sand) W0.prints.push({ x: this.wx - 6 + (k ? 9 : 0), y: k ? 9 : 8, t: W0.t, life: 40, c: '#a8804e' }); else if (W0.world.val(this.wx, 'g') < .5 && W0.world.val(this.wx, 'pave') < .5) W0.prints.push({ x: this.wx - 6 + (k ? 9 : 0), y: k ? 9 : 8, t: W0.t, life: ice ? 5 : 24 }); if (W0.prints.length > 160) W0.prints.shift();
     UI.step();
   },
   draw() {
-    if (this.hidden) return; const f = this.cv.clear(), A = ACTS[this.act], y = F.GY + 9 + rnd(this.yo), x = fl(this.x);
+    if (this.hidden) return; const f = this.cv.clear(), A = ACTS[this.act], wet = rnd(Swim.dip), y = F.GY + 9 + rnd(this.yo) + (wet ? wet + rnd(Swim.bob()) : 0), x = fl(this.x);
     const info = A.draw.call(this, f, this.t, this.a) || { x: 40, w: 16, top: 56, hx: 48, view: 'front' };
     // footsteps: a leg that was up and is now down has landed. listening to the drawn legs keeps the sound glued to the picture
     const L = info.legs, on = W0.speed > 2 || ['storm', 'back', 'inn'].includes(this.act); if (L && this.legs && on && L.some((v, i) => !v && this.legs[i] > 0)) this.land = 1; this.legs = L; if (!on) this.land = 0;
-    if (this.land && this.yo > -.6) { this.land = 0; const w = W0.world, wx = this.wx; Puddle.step(wx); Snd.stepSound(W0.speed > 30 || this.act === 'storm', w.val(wx, 'ice') > .5, w.val(wx, 'pave') > .5 ? 'stone' : w.val(wx, 'g') > .5 ? 'grass' : 0); }
+    if (this.land && wet > 1) this.land = 0; if (this.land && this.yo > -.6) { this.land = 0; const w = W0.world, wx = this.wx; Puddle.step(wx); Snd.stepSound(W0.speed > 30 || this.act === 'storm', w.val(wx, 'ice') > .5, w.val(wx, 'pave') > .5 ? 'stone' : w.val(wx, 'g') > .5 ? 'grass' : 0); }
     const hat = Wear.hat(); if (!info.noHat) {
       if (Crush.blush > 0) blushOn(f, info, Crush.blush, BLUSH.him); Wear.dress(f, info, this.act);
       if (hat) drawHat(f, info, hat, 0, info.hatY || 0);
     }
+    if (Swim.ring) Swim.wear(f, info);
     if (this.snow > .06 && !info.noSnow) pileSnow(f, this.snow, info.x, info.x + info.w);
     info.post && info.post(f, info);
-    if (this.shadow) { const w = 18 - Math.min(8, Math.abs(this.yo) * .5); for (let i = -w >> 1; i < w >> 1; i++) for (let j = 0; j < 2; j++) { const xx = x + i, yy = F.GY + 9 + j; if (xx >= 0 && xx < F.W && (j === 0 || Math.abs(i) < w * .36)) { const q = yy * F.W + xx; F.col[q] = mixc(F.col[q] | 0xff000000, '#5f74ac', .5); } } }
-    F.blit(f, x, y, 0); this.hd = [x + info.hx - 48, y - 71 + info.top - (hat && !info.noHat ? hatH(hat) : 1)];
+    if (wet) Swim.sink(f, info); if (this.shadow && !wet) { const w = 18 - Math.min(8, Math.abs(this.yo) * .5); for (let i = -w >> 1; i < w >> 1; i++) for (let j = 0; j < 2; j++) { const xx = x + i, yy = F.GY + 9 + j; if (xx >= 0 && xx < F.W && (j === 0 || Math.abs(i) < w * .36)) { const q = yy * F.W + xx; F.col[q] = mixc(F.col[q] | 0xff000000, '#5f74ac', .5); } } }
+    F.blit(f, x, y, 0); if (wet) Swim.foam(x, F.GY + 9); this.hd = [x + info.hx - 48, y - 71 + info.top - (hat && !info.noHat ? hatH(hat) : 1)];
   },
   // real seconds, also while paused or in another tab: 20 quiet seconds after the last poke he starts forgetting them, one every 15. what a poke does is in poke.js
   cool(sec) { if (this.annoy > 0 && (this.calm -= sec) <= 0) { const k = 1 + fl(-this.calm / 15); this.annoy = Math.max(0, this.annoy - k); this.calm += k * 15; } },
@@ -107,10 +108,11 @@ function seated(d) {
 
 const ACTS = {
   walk: {
-    dur: 1e9, speed() { return 15 - 6.5 * Clock.groggy(); },
+    dur: 1e9, speed() { return (Swim.on() ? 12 : 15) - 6.5 * Clock.groggy(); },
     draw(f, t) {
       if (this.snz) return Achoo.pose(f); const her = !this.react && Crush.gaze(t); if (her) return walkPose(f, this.walked, her); const m = this.mode, re = this.react, sip = m === 'cocoa' && mod(t, 6) < 1.3 && !re, gr = Clock.groggy(), e = re ? pokeEyes(re.n, re.d - re.t) : blinkNow(t) ? 'blink' : gr > .1 && m !== 'cocoa' ? (mod(t, 7) < 2.2 ? 'closed' : 'blink') : m === 'hum' ? (mod(t, 5) < 3 ? 'closed' : 'happy') : m === 'happy' ? 'happy' : sip ? 'closed' : W0.gust < -.75 ? 'squint' : m === 'determined' ? 'focus' : 'normal';
-      const i = walkPose(f, this.walked, { eyes: e, look: m === 'look' && mod(t, 4) < 1.6 ? -1 : 0, lookv: m === 'look' ? -1 : 0, tilt: m === 'look' || m === 'hum' ? 1 : 0, la: re && re.n > 4 ? 'high' : 'side', ra: sip || (re && re.n > 4 && m !== 'cocoa') ? 'high' : 'side' });
+      const pad = Swim.on() ? fl(W0.t * 2.3) % 2 : -1, swim = pad < 0 ? {} : { y: 56, h: 12 };   // afloat: slow strokes instead of steps
+      const i = walkPose(f, this.walked, { ...swim, eyes: e, look: m === 'look' && mod(t, 4) < 1.6 ? -1 : 0, lookv: m === 'look' ? -1 : 0, tilt: m === 'look' || m === 'hum' ? 1 : 0, la: re && re.n > 4 ? 'high' : pad === 1 ? 'mid' : 'side', ra: sip || (re && re.n > 4 && m !== 'cocoa') ? 'high' : pad === 0 ? 'mid' : 'side' });
       i.post = g => { if (this.tissue > 0) Achoo.wipe(g, i); if (re && re.n > 3) fume(g, i, t); if (m === 'hum') notes(g, i, t); if (m === 'cocoa') { const [hx, hy] = i.rh; if (isSpring()) item(g, 'cone', hx - 2, hy - 5); else { item(g, 'mug', hx - 3, hy - 3 + (sip ? 0 : 1)); steam(g, hx, hy - 5, t); } } if (!m) breath(g, i, t); }; return i;
     },
   },
@@ -160,7 +162,7 @@ const ACTS = {
       const D = a.door; if (t < 2.2) { D.open = clamp(t < 1.45 ? (t - .15) / .35 : 1 - (t - 1.45) / .35); this.yo = -8 * smooth(.45, 1.3, t); D.z = t > .5 ? 5.1 : .6; if (t > .1 && !a.s1) { a.s1 = 1; Snd.door(); } if (t > 1.85 && !this.hidden) { this.hidden = 1; Snd.thud(.25); } return; }
       this.hidden = a.out ? 0 : 1; const q = t - 2.2; if (a.night && !Clock.shouldSleep()) { a.night = 0; a.L = q + 4; } Snd.muffle(q > 5 && q < a.L - 3);
       const up = a.stir && a.stir.n > 2 && W0.t - a.stir.at < 3; D.lit = (q > 1.2 && q < 6) || q > a.L - 3 || up; D.zzz = q > 7 && q < a.L - 3.5 && !up; const e = q - a.L; if (e < 0) return;
-      if (!a.out) { a.out = 1; this.hidden = 0; Snd.door(); this.snow = 0; } D.open = clamp(e < 1.3 ? e / .3 : 1 - (e - 1.5) / .35); D.z = e < 1 ? 5.1 : .6; this.yo = -8 * (1 - smooth(.35, 1.15, e)); if (e > 2.3) { D.busy = 0; D.open = 0; D.lit = 0; this.yo = 0; if (a.woke) Bubbles.say(this, Poke.fresh(SLEEP.out)); else if (R0.ok(.35)) Bubbles.say(this, R0.pick(['5 stars.', 'they had tiny soap!', 'great wifi.', 'the pillow was load-bearing.', 'breakfast included?? wow.'])); this.dur = this.t; }
+      if (!a.out) { a.out = 1; this.hidden = 0; Snd.door(); this.snow = 0; } D.open = clamp(e < 1.3 ? e / .3 : 1 - (e - 1.5) / .35); D.z = e < 1 ? 5.1 : .6; this.yo = -8 * (1 - smooth(.35, 1.15, e)); if (e > 2.3) { D.busy = 0; D.open = 0; D.lit = 0; this.yo = 0; if (a.woke) Bubbles.say(this, Poke.fresh(SLEEP.out)); else if (R0.ok(.35)) Bubbles.say(this, R0.pick([...(isSummer() ? ['they had AIR CONDITIONING.', 'i was cold in there. it was perfect.'] : []), '5 stars.', 'they had tiny soap!', 'great wifi.', 'the pillow was load-bearing.', 'breakfast included?? wow.'])); this.dur = this.t; }
     },
     draw(f, t, a) { if (a.out) { const w = fr(t, 150) % 2; return this.yo < -.5 ? clawd(f, { legs: w ? [1, 0, 1, 0] : [0, 1, 0, 1], la: 'short', ra: 'short', eyes: 'happy' }) : clawd(f, { eyes: 'happy', la: fr(t, 220) % 2 ? 'high' : 'side', ra: 'side' }); } const w = fr(t, 150) % 2; return t < .25 ? clawd(f, { eyes: 'normal' }) : clawd(f, { view: 'back', la: 'short', ra: 'short', legs: t > .45 && t < 1.35 ? (w ? [1, 0, 1, 0] : [0, 1, 0, 1]) : [0, 0, 0, 0] }); },
     end() { Snd.muffle(false); return Clock.groggy() ? 'yawn' : null; },
@@ -169,7 +171,7 @@ const ACTS = {
     dur: 50, enter(a) { a.f = 0; }, step(dt, t, a) { const up = t > 3.4 && t < this.dur - 2 ? 3 : 0; a.f += clamp(up - a.f, -dt * 3.4, dt * 1.6); this.yo = -rnd(a.f); this.shadow = 1; },
     draw(f, t) { const q = t - .35, o = this.dur - t; if (q < 0 || o < .12) return clawd(f, {}); const i = zenPose(f, 40, 57, null, o < .86 ? seqAt(.86 - o, ZEN_OUT) : q < .66 ? seqAt(q, ZEN_IN) : zenBreath(q - .66)); if (q > 1.4 && o > 1.6) i.post = g => { notes(g, i, t * .6, 2); for (let k = 0; k < 5; k++) { const p = mod(t * .2 + k / 5, 1); g.put(34 + (k * 7) % 29 + Math.sin(p * 5 + k), 68 - p * 24, p < .7 ? 'p' : 'P'); } }; return i; },
   },
-  laptop: { dur: 24, enter() { this.a.end = R0.pick(['it compiles!!', 'LGTM.', 'who wrote this garbage?\n...oh. me.', 'fixed 1 bug. made 3.', 'pushed to prod. on a friday.', 'exit code 0 :)', 'touched grass. it was snow.']); }, step(dt, t, a) { if (R0.ok(dt * 5) && t < 20) Snd.key(); if (t > 20.5 && !a.s) { a.s = 1; Bubbles.say(this, a.end); } }, draw(f, t) { const s = fr(t, 150) % 2, d = t > 20.4; const i = clawd(f, { y: 53, eyes: d ? 'happy' : blinkNow(t) ? 'blink' : mod(t, 7) > 5.4 ? 'focus' : 'normal', lookv: d ? 0 : 1, la: d ? 'up' : s ? 'low' : 'mid', ra: d ? 'up' : s ? 'mid' : 'low' }); i.post = g => { LAPTOP(g); if (!d) for (let k = 0; k < 4; k++) { const p = mod(t * .45 + k / 4, 1); if (p > .08) g.text3('01{;'[k], 37 + (k * 9) % 23 + Math.sin(p * 6 + k), i.top - 9 - p * 20, 'BEPF'[k]); } }; return i; } },
+  laptop: { dur: 24, enter() { this.a.end = R0.pick(['it compiles!!', 'LGTM.', 'who wrote this garbage?\n...oh. me.', 'fixed 1 bug. made 3.', 'pushed to prod. on a friday.', 'exit code 0 :)', isSpring() ? 'touched grass. it was wet.' : 'touched grass. it was snow.']); }, step(dt, t, a) { if (R0.ok(dt * 5) && t < 20) Snd.key(); if (t > 20.5 && !a.s) { a.s = 1; Bubbles.say(this, a.end); } }, draw(f, t) { const s = fr(t, 150) % 2, d = t > 20.4; const i = clawd(f, { y: 53, eyes: d ? 'happy' : blinkNow(t) ? 'blink' : mod(t, 7) > 5.4 ? 'focus' : 'normal', lookv: d ? 0 : 1, la: d ? 'up' : s ? 'low' : 'mid', ra: d ? 'up' : s ? 'mid' : 'low' }); i.post = g => { LAPTOP(g); if (!d) for (let k = 0; k < 4; k++) { const p = mod(t * .45 + k / 4, 1); if (p > .08) g.text3('01{;'[k], 37 + (k * 9) % 23 + Math.sin(p * 6 + k), i.top - 9 - p * 20, 'BEPF'[k]); } }; return i; } },
   camp: seated({ // marshmallow over the fire, then usually a nap
     dur: 22, step(dt) { if (R0.ok(dt * 3)) Snd.crackle(); }, draw(f, t) { const c = clamp((t - 1) / 14), eat = t > 17, i = clawd(f, { view: 'qr', eyes: eat ? (t < 18 ? 'big' : fr(t, 200) % 2 ? 'closed' : 'happy') : blinkNow(t) ? 'blink' : 'normal', ra: 'mid', legs: fr(t, 600) % 3 === 0 ? [1, 0, 0, 1] : [0, 0, 0, 0], y: eat && t > 18 ? 56 + fr(t, 200) % 2 : 56, h: eat && t > 18 ? 12 - fr(t, 200) % 2 : 12 }); i.post = g => { const tone = c < .35 ? '#ffffff' : c < .65 ? '#f3dcae' : c < .92 ? '#d9a05c' : '#a8683a'; if (!eat || t < 18) { const lift = t > 16.4 ? 3 : 0; g.line(57, 62, 70, 60 - lift, 'n'); g.rect(70, 58 - lift, 3, 3, tone); if (c > .5) steam(g, 71, 56 - lift, t); } else if (t < 20.5) g.rect(57, 61, t < 19.3 ? 2 : 1, 2, tone); }; return i; }, end() { return this.a.stay ? 'nap' : null; },
   }),

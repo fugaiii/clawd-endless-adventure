@@ -21,7 +21,7 @@ const POSES = { // what she's up to. draws her into f and returns where her head
 };
 const Crush = {
   who: null, blush: 0, hot: 0,
-  kind() { return W0.world.seg(Clw.wx).st.crush; },
+  kind() { return Dev.crush || W0.world.seg(Clw.wx).st.crush; },
   // his eyes find her on their own. returns how he should walk while she's near, or null
   gaze(t) {
     const w = this.who; if (!w || w.dead || Cfg.study || this.kind() === 'cold' || Clw.lost) return null; const d = w.x - Clw.wx, far = this.kind() === 'love' ? 112 : 70, back = this.kind() === 'love' ? -40 : -24; if (d > far || d < back) return null;

@@ -7,10 +7,10 @@ const Clock = {
   night(t, off = 0) { const q = new Date(t), at = h => +new Date(q.getFullYear(), q.getMonth(), q.getDate() + off, 0, 0, rnd(h * 3600)), m = new Date(at(12)), r = new Rng(hash(m.getFullYear() * 10000 + m.getMonth() * 100 + m.getDate(), 4242)), bed = at(r.n() * 4 - 1), wake = at(7 + r.n() * 5);   // built from the calendar, so nights when the clocks change work too
     return { bed, wake, hours: (wake - bed) / 36e5 }; },
   look() { const t = this.now(); if (this.n && t - this.at < 1000 && t >= this.at) return this.n; this.at = t; const today = this.night(t), tomorrow = this.night(t, 1), next = t < today.wake ? today : tomorrow, last = t < today.wake ? this.night(t, -1) : today; return this.n = { next, last, asleep: t >= next.bed }; },
-  shouldSleep() { return !!Cfg.real && !Cfg.study && this.look().asleep && !this.awake(); },
+  shouldSleep() { return !!Dev.sleep || !!Cfg.real && !Cfg.study && this.look().asleep && !this.awake(); },
   // you woke him. from 6 in the morning on he stays up, before that you get 40 minutes and then he goes back to bed. it's saved, so a new world doesn't knock him out again
   DAWN: 6,
-  rouse() { const t = this.now(); Cfg.woke = t; Cfg.up = this.hour() >= this.DAWN && this.hour() < 13 ? this.look().next.wake : t + 24e5; UI.save(); },
+  rouse() { if (Dev.sleep) { Dev.sleep = 0; return; } const t = this.now(); Cfg.woke = t; Cfg.up = this.hour() >= this.DAWN && this.hour() < 13 ? this.look().next.wake : t + 24e5; UI.save(); },
   awake() { const t = this.now(); return t >= Cfg.woke && t < Cfg.up && Cfg.up - Cfg.woke < 288e5; },
   // his 40 minutes are over. true once
   again() { const t = this.now(); if (!Cfg.woke || t < Cfg.up) return false; Cfg.woke = 0; UI.save(); return t - Cfg.up < 6e5; },

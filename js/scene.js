@@ -18,16 +18,16 @@ const Scene = {
     this.each('hill', 128, .2, (s, i, c) => F.blitIdx(s, fl(i * 128 - fl(c)), GY + 1, P.tl));
     for (const a of W0.actors) if (a.layer === 'far') a.draw(a);
     this.each('row', 200, .5, (L, i, c) => { for (const o of L) this.obj(o, o.x - fl(c), GY + 1, 2); });
-    this.sea(cam); this.lake(cam);
+    Deep.draw(cam); this.sea(cam); this.lake(cam);
     this.flakes(0);
-    this.ground(cam); Puddle.draw(cam); Train.rails(cam);
+    this.ground(cam); Shore.draw(cam); Puddle.draw(cam); Train.rails(cam);
     // main row, extras and actors, sorted by depth
     const list = []; this.each('main', 240, 1, L => { for (const o of L) if (o.x - cam > -120 && o.x - cam < W + 120) list.push(o); });
     for (const o of W0.extras) list.push(o); for (const a of W0.actors) if (!a.layer) list.push(a);
     list.push({ z: 5, by: 9, clawd: 1 });
     list.sort((a, b) => a.z - b.z || a.by - b.by);
     for (const o of list) { if (o.clawd) { this.prints(cam); Clw.draw(); } else if (o.draw) o.draw(o, fl(o.x) - cam, GY + (o.by || 0)); else this.obj(o, fl(o.x) - cam, GY + o.by, 1); }
-    this.each('near', 260, 1.35, (L, i, c) => { for (const o of L) F.blit(o.s, o.x - fl(c), H - o.by + 2, 1); });
+    this.each('near', 260, 1.35, (L, i, c) => { for (const o of L) F.blit(o.s, o.x - fl(c), H - o.by + 2, 1); }); Deep.front(cam);
     Air.glow(); F.shade(P);
     this.flakes(1); Air.draw();
     for (const f of W0.fx) f.draw && f.draw(f);
@@ -50,6 +50,7 @@ const Scene = {
     if (o.smoke && (on || P.h > 6 && P.h < 23)) for (const [dx, dy] of o.smoke) this.smoke(x + dx, y + dy, o.ph, lid === 2 ? .35 : 0);
     if (o.fire) this.fire(x, y - 4); if (o.blades) this.blades(x + o.blades[0], y + o.blades[1], lid); if (o.traffic) { const p = mod(t + o.ph * 7, 26), k = p < 13 ? 2 : p < 16 ? 1 : 0, c = ['#ff5a4a', '#ffc84a', '#5af08a'][k]; F.rect(x - 2, y - 37 + k * 5, 4, 3, c, 0); F.light(x, y - 36 + k * 5, 10, .5 * P.lamp); }
     if (o.bees && P.night < .4 && !Cfg.study) for (let i = 0; i < 4; i++) { const a = t * (1.6 + i * .3) + i * 2 + o.ph, bx = x + Math.cos(a) * (9 + i * 2), by = y - 12 + Math.sin(a * 1.7) * 6; F.put(bx, by, '#ffd34e', 1); F.put(bx + 1, by, '#3a2a26', 1); if (fl(t * 12 + i) % 2) F.put(bx, by - 1, '#ffffff', 1); }
+    if (o.spray) for (let i = 0; i < 34; i++) { const p = mod(t * .9 + i / 34, 1), d = i % 2 ? 1 : -1, q = 10 + (i % 5) * 4; F.put(x + d * p * q * (1.1 + Math.sin(t * .8 + o.ph) * .4 * d), y - 6 - Math.sin(p * Math.PI) * (9 + i % 4 * 2) + p * p * 5, i % 3 ? '#d8f0fa' : '#8fd0e8', lid); }   // a lawn sprinkler
     if (o.clock) this.clock(x + o.clock[0], y + o.clock[1]);
     if (o.beam && P.lamp > .1) this.beam(x + o.beam[0], y + o.beam[1]);
     if (o.spring) this.spring(x, y); if (o.onsen) this.onsen(x, y);
@@ -89,14 +90,14 @@ const Scene = {
   },
   sea(cam) { // the lookout: nothing but water until the sky starts. the sun or the moon lays a path on it
     const { W, GY, col, lid } = F, w = W0.world; if (w.val(cam, 'sea', 300) + w.val(cam + W, 'sea', 300) + w.val(cam + W / 2, 'sea', 300) < .02) return;
-    const P = W0.P, far = mixc(P.hor, packA([90 * P.a[0], 120 * P.a[1], 170 * P.a[2]]), .55), near = packA([46 * P.a[0], 84 * P.a[1], 140 * P.a[2]]), M = Sky.pos && ((Sky.pos.sun && Sky.pos.sun.k > .1 && Sky.pos.sun) || (P.night > .1 && Sky.pos.moon)), gl = M ? (M === Sky.pos.sun ? '#ffe2a0' : W0.st.moonC) : 0, D = 27, t = W0.t;
+    const P = W0.P, far = mixc(P.hor, packA([90 * P.a[0], 120 * P.a[1], 170 * P.a[2]]), .55), ht = W0.heat || 0, near = packA([lerp(46, 38, ht) * P.a[0], lerp(84, 128, ht) * P.a[1], lerp(140, 176, ht) * P.a[2]]), M = Sky.pos && ((Sky.pos.sun && Sky.pos.sun.k > .1 && Sky.pos.sun) || (P.night > .1 && Sky.pos.moon)), gl = M ? (M === Sky.pos.sun ? '#ffe2a0' : W0.st.moonC) : 0, D = 27, t = W0.t;
     for (let x = 0; x < W; x++) { const v = w.val(cam + x, 'sea', 300); if (v < .02) continue; const top = GY - fl(D * smooth(0, .8, v));
       for (let y = top; y <= GY; y++) { const q = (y - (GY - D)) / D, k = y * W + x; let c = mixc(far, near, clamp(q * 1.1 + (bay(x, y) - .5) * .16)); const wave = h01(fl((x + fl(t * (3 + q * 5)) + y * 37) / (3 + fl(q * 6))), y, fl(t * .7 + y * .37)); if (wave > .93) c = mixc(c, P.hor, .5); if (M && q > .02) { const dx = Math.abs(x - M.x) / (3 + q * 15), s = (1 - dx) * (.35 + .65 * h01(fl(x / (2 + fl(q * 3))), y, fl(t * 3 + y))); if (dx < 1 && s > .34) c = mixc(c, gl, Math.min(.85, s + .1) * (M === Sky.pos.sun ? M.k : .75 * P.night)); } if (y === top) c = mixc(c, P.hor, .6); col[k] = c; lid[k] = 5; } }
   },
   ground(cam) {
-    const { W, H, GY, col, lid } = F, w = W0.world, D = H - GY, S = w.seed0 & 1023, N = (W >> 2) + 2, A = this.ga && this.ga.n === N ? this.ga : this.ga = { n: N, ice: new Float32Array(N), path: new Float32Array(N), g: new Float32Array(N), pave: new Float32Array(N), bloom: new Float32Array(N), petals: new Float32Array(N), sugar: new Float32Array(N), pc: [], fc: [] };
-    for (let i = 0; i < N; i++) { const x = cam + i * 4; A.ice[i] = w.val(x, 'ice', 220); A.path[i] = w.val(x, 'path', 200); A.g[i] = w.val(x, 'g', 260); A.pave[i] = w.val(x, 'pave', 90); A.bloom[i] = w.val(x, 'bloom', 200) * smooth(.12, .9, A.g[i]); A.petals[i] = w.val(x, 'petals', 240) * A.g[i]; A.fc[i] = FC[w.seg(x).st.bloomI]; A.sugar[i] = w.val(x, 'sprinkle', 200) * (1 - A.g[i]); A.pc[i] = w.val(x, 'lilac', 200) > .5 ? PETAL2 : PETAL; }
-    for (let x = 0; x < W; x++) { const wx = cam + x, i = x >> 2, top = GY - rnd(noise(wx / 26, S) * 2.4 * (1 - A.ice[i] * .6) * (1 - A.pave[i])), gv = A.g[i], green = gv >= 1 || patchTile[wx & 255] < gv * 1.25 - .12, pv = A.pave[i] > .5; for (let y = top; y < GY; y++) { col[y * W + x] = pv && (green || patchTile[wx & 255] < .55) ? PV[y === top ? 0 : 1] : green ? GR[y === top ? 1 : 2] : SN[y === top ? 0 : 1]; lid[y * W + x] = 1; } }
+    const { W, H, GY, col, lid } = F, w = W0.world, D = H - GY, S = w.seed0 & 1023, SD = Shore.tones(), N = (W >> 2) + 2, A = this.ga && this.ga.n === N ? this.ga : this.ga = { n: N, ice: new Float32Array(N), path: new Float32Array(N), g: new Float32Array(N), pave: new Float32Array(N), bloom: new Float32Array(N), petals: new Float32Array(N), sugar: new Float32Array(N), sand: new Float32Array(N), dense: new Float32Array(N), heat: new Float32Array(N), pc: [], fc: [] };
+    for (let i = 0; i < N; i++) { const x = cam + i * 4; A.ice[i] = w.val(x, 'ice', 220); A.path[i] = w.val(x, 'path', 200); A.g[i] = w.val(x, 'g', 260); A.pave[i] = w.val(x, 'pave', 90); A.bloom[i] = w.val(x, 'bloom', 200) * smooth(.12, .9, A.g[i]); A.petals[i] = w.val(x, 'petals', 240) * A.g[i]; A.fc[i] = FC[w.seg(x).st.bloomI]; A.sugar[i] = w.val(x, 'sprinkle', 200) * (1 - A.g[i]); A.pc[i] = w.val(x, 'lilac', 200) > .5 ? PETAL2 : PETAL; A.sand[i] = w.val(x, 'sand', 130) * smooth(.3, .7, A.g[i]); A.heat[i] = w.val(x, 'heat', 260); A.dense[i] = w.val(x, 'dense', 240); }
+    for (let x = 0; x < W; x++) { const wx = cam + x, i = x >> 2, top = GY - rnd(noise(wx / 26, S) * 2.4 * (1 - A.ice[i] * .6) * (1 - A.pave[i])), gv = A.g[i], green = gv >= 1 || patchTile[wx & 255] < gv * 1.25 - .12, pv = A.pave[i] > .5; for (let y = top; y < GY; y++) { col[y * W + x] = pv && (green || patchTile[wx & 255] < .55) ? PV[y === top ? 0 : 1] : green ? (A.sand[i] > bay(wx, y) * .9 + .05 ? SD[y === top ? 0 : 1] : (A.heat[i] > bay(wx, y) ? GR2 : GR)[y === top ? 1 : 2]) : SN[y === top ? 0 : 1]; lid[y * W + x] = 1; } }
     for (let y = GY; y < H; y++) {
       const v = (y - GY) / D, near = Math.max(0, (y - GY - 15) / D) * .5, off = fl(W0.cam * (1 + near)), row = y - GY, sr = (row * 2 % 64) * 256, pr = (row + 7 & 63) * 256, x0 = W0.cam + W / 2, inv = 1 / (1 + near);
       for (let x = 0; x < W; x++) {
@@ -105,9 +106,11 @@ const Scene = {
         if (pv && (green || pt < .62)) { // slabs, a kerb, then the street
           if (row < 17) { const j = (row % 6 === 5 || (wx + (fl(row / 6) & 1) * 8) % 16 === 0); c = PV[j ? 3 : (h01(fl((wx + (fl(row / 6) & 1) * 8) / 16), fl(row / 6)) < .3 ? 1 : 0) + (row > 10 ? 1 : 0)]; } else if (row === 17) c = PV[0]; else if (row === 18) c = PV[3];
           else { const e = snowTile.d[sr + tx]; c = TA[e === 1 ? 0 : e ? 2 : 1]; const mid = 19 + fl((D - 19) * .42); if ((row === mid || row === mid + 1) && mod(wx, 34) < 18) c = C('#cfcfd8'); }
+        } else if (green && A.sand[a] > b * .9 + .05) { // a beach: ripples, a few pebbles, and a trodden bit where he walks
+          const gs = grassTile[sr + tx]; c = SD[clamp((gs ? gs === 1 ? 0 : 2 : 1) + (row > 5 && row < 14 ? 1 : 0) + (n > 3 ? 1 : 0), 0, 4)]; if (row > 15 && !gs && iceTile.d[sr + mod(wx + 40, 256)] === 1) c = SD[2]; if (h01(wx, row, 12) < .004) c = h01(wx, row, 13) < .5 ? SD[4] : C('#ffffff');
         } else if (green) {
           const wob = patchTile[tx] * 3, road = row > 4 - wob * .5 && row < 13 + wob * .8, gs = grassTile[sr + tx];
-          if (road) c = EA[Math.min(3, (gs === 1 ? 0 : gs === 2 ? 2 : 1) + (row > 11 ? 1 : 0))]; else { const m = n > 2 && row < 26 ? 2 : n; c = GR[gs === 1 ? Math.max(0, m - 1) : gs === 2 ? Math.min(4, m + 1) : m]; }
+          if (road) c = EA[Math.min(3, (gs === 1 ? 0 : gs === 2 ? 2 : 1) + (row > 11 ? 1 : 0))]; else { let m = n > 2 && row < 26 ? 2 : n; if (A.dense[a] > .05) { const q = patchTile[((row * 3 + 11) & 63) * 256 + ((rx * 2 + 40) & 255)]; m = Math.min(4, rnd(m + (q > .66 ? 0 : 2) * A.dense[a] + (b - .5) * .8)); m = m < 0 ? 0 : m; } c = (A.heat[a] > b ? GR2 : GR)[gs === 1 ? Math.max(0, m - 1) : gs === 2 ? Math.min(4, m + 1) : m]; }
           if (road && row >= 5 && A.path[a] > .1) { const q = cobTile.d[(row - 5) * 128 + mod(wx, 128)]; if (q && A.path[a] > b) c = PV[q]; }
           else if (!road && row > 0) { const f = flowerTile.rank[pr + rx]; if (f < A.bloom[a]) c = A.fc[a][flowerTile.col[pr + rx]]; }
           if (A.petals[a] && h01(wx, row, 5) < .11 * A.petals[a]) c = A.pc[a][(wx + row) & 1];

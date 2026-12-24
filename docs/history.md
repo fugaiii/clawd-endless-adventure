@@ -102,6 +102,21 @@ The owner recorded ten animations from claude.dev and wanted Clawd to do them: s
 | "it is 10:37 a.m.. he should be in bed", at half past ten in the morning | one dot, and in the morning it says he's still asleep |
 | The bar jumped between "11h" and "11h 30m 3s" on phones | with hours on a small screen, the seconds stay away |
 
+## Summer (24 December 2026)
+The owner is "team goblin", always at home, and loves tubs of ice cream. All of that is in there now. What was decided is in `CLAUDE.md` under "Seasons". New: the beach with a tide, open water and seven swim rings, the deep forest, sunflower fields, a summer look for every old place, four hats, crabs, gulls, dolphins, dragonflies, baby turtles, and the dev menu.
+
+| Bug | Fix |
+|---|---|
+| A pine in the tulip fields, reported by the owner | pines filled the gaps when a big thing didn't fit. Once it's warm every pine is a leafy tree now, also in the far hills |
+| "Tip: yellow snow is deprecated" in spring, reported by the owner | tips belong to a season |
+| Half of all worlds start with "First Snow", also in May | songs about snow go to the end of the list when it's warm |
+| A few snowflakes in the first second of a warm world | gone |
+| "cocoa sips" while he was eating ice cream | the bar counts what he's really having |
+| The spring cherry grove crashed while summer was being built | caught by pressing every button in the dev menu |
+| Wind lines from the fan looked like a mouth | they go around him |
+| Clawdia "dug herself in" by standing lower | she really does now |
+| Beach sand looked like concrete at night | it gets warmer as it gets darker |
+
 ## Decisions worth keeping
 - The software renderer exists for the look: one pixel grid for everything, lamps that really light snow and trees, dithered falloff. About 4 ms a frame at 1080p, capped at 30 fps to save battery.
 - Clawd is drawn unlit, always in his true orange.
