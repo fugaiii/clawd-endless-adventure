@@ -45,12 +45,17 @@ function tick(real) {
   ctx2d.putImageData(F.img, W0.shake > 0 ? (fl(W0.t * 25) % 2 ? 1 : -1) : 0, 0); UI.tick(real); Snd.windStep();
 }
 function particles() { const { W, H, out } = F; for (const p of W0.fx) { const x = fl(p.x - W0.cam), y = fl(p.y); if (p.heart) { item({ put() { }, art: (a, ax, ay) => rowsOf(a).forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { const xx = ax + i, yy = ay + j; if (xx >= 0 && yy >= 0 && xx < W && yy < H) out[yy * W + xx] = C('Z'); } }) }, 'heartS', x + Math.sin(p.t * 5) * 1.5, y); continue; } for (let j = 0; j < p.s; j++) for (let i = 0; i < p.s; i++) { const xx = x + i, yy = y + j; if (xx >= 0 && yy >= 0 && xx < W && yy < H) out[yy * W + xx] = C(p.c); } } }
+// is this him? while he's at the inn: its front door, or his window upstairs
+function onHim(e) {
+  const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * F.W, y = (e.clientY - r.top) / r.height * F.H, by = F.GY + 9 + Clw.yo, D = Clw.act === 'inn' && Clw.hidden && Clw.a.door;
+  if (D) { const dx = x - (D.x - W0.cam), dy = y - F.GY - D.by; return (Math.abs(dx) < 15 && dy > -34 && dy < 8) || (Math.abs(dx - D.room[0] - 4) < 10 && Math.abs(dy - D.room[1] - 4) < 10); }
+  return !Clw.hidden && Math.abs(x - Clw.x) < 15 && y > by - 28 && y < by + 5;
+}
 canvas.addEventListener('pointerdown', e => {
-  UI.idle = 0; if (UI.open) { UI.toggle(false); return; } const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * F.W, y = (e.clientY - r.top) / r.height * F.H, by = F.GY + 9 + Clw.yo;
-  if (Math.abs(x - Clw.x) < 15 && y > by - 28 && y < by + 5) Clw.poke();
+  UI.idle = 0; if (UI.open) { UI.toggle(false); return; } if (onHim(e)) Clw.poke();
 });
 addEventListener('pointermove', () => { UI.idle = 0; });
-canvas.addEventListener('pointermove', e => { const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * F.W, y = (e.clientY - r.top) / r.height * F.H; canvas.style.cursor = !Clw.hidden && Math.abs(x - Clw.x) < 15 && y > F.GY - 19 + Clw.yo && y < F.GY + 14 ? 'pointer' : 'default'; });
+canvas.addEventListener('pointermove', e => { canvas.style.cursor = onHim(e) ? 'pointer' : 'default'; });
 for (const ev of ['pointerdown', 'click', 'keydown']) addEventListener(ev, () => { if (!UI.paused) Snd.unlock(); UI.idle = 0; });
 addEventListener('click', e => { if (Cfg.btc === 2 && Btc.paid && !Cfg.study && !UI.open && !$('panel').contains(e.target) && Btc.due()) Btc.live(); });   // a day-old live price is looked up on a click, never by itself in the middle of studying
 addEventListener('resize', () => { if (document.activeElement === document.getElementById('world') && innerWidth === resize.w && innerHeight < resize.h) return; resize(); });   // (a phone keyboard popping up is not a new screen)

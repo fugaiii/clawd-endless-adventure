@@ -222,7 +222,7 @@ const EV = {
   nap() { const b = BIOMES_AT(); if (IN_TOWN.includes(b) && R0.ok(.55)) return EV.inn(); const o = seatAhead(420); book(o.x - 14, () => { o.z = Math.min(o.z, 4.5); Clw.start('nap', { seat: seatOf(o), sx: o.x, up: climbs(o), blanket: R0.ok(o.kind === 'log' ? .4 : .2), dur: R0.f(38, 80) }); }); },
   inn(night, now) { // a real bed. he checks in, we wait outside
     const o = W0.world.make('inn', R0, 0), x = o.x = now ? fl(Clw.wx) + 20 : spot(fl(W0.cam + F.W + 60), o.s.w / 2 + 5, 1); o.by = 1; o.z = .5; clearSpot(x, o.s.w / 2 + 5, 1); W0.extras = W0.extras.filter(q => Math.abs(q.x - x) > o.s.w / 2 + q.s.w / 2); W0.extras.push(o);
-    const D = { x: x + o.door, by: 1, z: .6, keep: 1, open: 0, lit: 0, zzz: 0, step() { if (this.x - W0.cam < -100) this.dead = 1; }, draw(q, sx, sy) { innDoor(q, sx, sy, o); } }; W0.actors.push(D);
+    const D = { x: x + o.door, room: o.room, by: 1, z: .6, keep: 1, open: 0, lit: 0, zzz: 0, step() { if (this.x - W0.cam < -100) this.dead = 1; }, draw(q, sx, sy) { innDoor(q, sx, sy, o); } }; W0.actors.push(D);
     const go = () => Clw.start('inn', { door: D, night, L: R0.f(45, 85), already: now }); if (now) { W0.cam = D.x - Clw.x; go(); } else book(D.x, go);
   },
   zen() { book(Clw.wx + 20, () => Clw.start('zen', { dur: R0.f(45, 80) })); },
@@ -317,7 +317,7 @@ const Dir = {
     this.sky -= k; if (this.sky < 0) { this.sky = R0.f(420, 900); this.go({ star: n ? 5 : 0, birds: n ? 0 : 4, aurora: n && clear ? .9 : 0, constellation: n && clear ? .7 : 0, skylanterns: n && clear && ['bamboo', 'village', 'lake', 'market'].includes(b) ? .5 : 0, crane: !n && ['bamboo', 'lake'].includes(b) ? 3 : 0 }); }
     if (Cfg.study) { if (Clw.lost && W0.t > Clw.lost.at) { const h = Clw.lost.hat; Clw.lost.at = 1e12; foundHat('bird', h); } return; }
     if (['nap', 'inn'].includes(Clw.act) && Clw.a.night) { this.small -= k; if (this.small < 0) { this.small = R0.f(120, 300); this.go({ squirrel: 1, bunnies: 1, fox: 1.6, deer: b === 'forest' || b === 'birch' ? 3 : .5, wolf: n && IN('forest pass crystal') ? 1.2 : 0, cat: IN('village market') ? 2 : 0, mice: IN('village market') ? 1 : 0, train: b === 'lake' ? 1.4 : 0 }); } return; }
-    if (Clw.act === 'walk' && !Clw.appt && !this.chat && Clock.shouldSleep()) { this.brk = R0.f(300, 600); return this.run('bed'); }
+    if (Clw.act === 'walk' && !Clw.appt && !this.chat && Clock.shouldSleep()) { this.brk = R0.f(300, 600); if (Clock.again()) Bubbles.say(Clw, Poke.fresh(SLEEP.again)); return this.run('bed'); }
     if (Clw.wx > this.nextDia && Clw.act === 'walk' && !Clw.appt && !this.chat) { if (markNear(W0.cam + F.W + 46, 130)) { this.nextDia += 60; return; } const S = W0.world.seg(Clw.wx).st; this.nextDia = Clw.wx + (W0.world.name.includes('clawdia') ? R0.f(1800, 3000) : R0.f(90000, 220000) * S.crushN * FOND[S.crush]); this.run('clawdia'); this.small = Math.max(this.small, 20); this.talkT = Math.max(this.talkT, 40); this.mid = Math.max(this.mid, 40); return; }
     this.small -= k; this.mid -= k; this.brk -= dt; this.rare -= k; this.talkT -= k;
     if (Clw.act !== 'walk' || Clw.appt || this.chat || Clw.mode) return;

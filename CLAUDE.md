@@ -26,9 +26,9 @@ Winter and spring are finished. **Next up: summer and autumn** (see "What's next
 10. **Study mode is absolute:** no stopping, no signs, no talking. Switched on in the middle of anything, he walks again within about 4 seconds (`Clw.settle`).
 11. **Sound must match the picture.** Footsteps play when a drawn foot lands (`Clw.draw`), short and soft, no delay. Synthetic steps sounded like a robot.
 12. PC is the main screen, but they often watch on an Android phone. Check both.
-13. **Poking:** pokes 1 to 5 never stop him, only his face and words change. The 6th stops him, the 7th sends him off. He forgets: 20 quiet seconds, then one poke every 15 (`Clw.cool`, real time).
+13. **Poking:** pokes 1 to 5 never stop him, only his face and words change. The 6th stops him, the 7th sends him off. He forgets: 20 quiet seconds, then one poke every 15 (`Clw.cool`, real time). **Asleep, 5 pokes wake him** (`Clw.stir`): he mumbles twice, opens one eye, hides under the blanket (or turns his back), gets up. At the inn you knock on the door or his window. From 6 am on he stays up, before that he gives you 40 minutes and goes back to bed (`Clock.rouse`, saved in `Cfg.woke` and `Cfg.up`). The owner wants lots of different lines: `Poke.fresh` lets every line have its turn before one repeats.
 14. **Animals must be seen.** They stand or run in front of the trees (`animal()` puts them at `z` 2.7), never behind. They wear colours that show up on snow and have a shadow.
-15. **No empty gaps in the settings.** Messages (`UI.note`) borrow the stats line and give it back.
+15. **No empty gaps in the settings.** Messages (`UI.note`) borrow the stats line and give it back. That line sits below the scrolling part (`#foot` in `#fold`), so nothing slides behind it and it needs no background: the owner noticed the darker bar on the see-through panel.
 16. **The live bitcoin price costs the viewer's own Claude usage** inside claude.ai: only on a click, once a day at most, never retried by itself. On GitHub Pages it is a free public API.
 17. **Speech bubbles stand still and stay low.** Never up and down with his steps, and right above whoever talks. An answer replaces the line before it instead of being stacked on top. Friends talk beside him if there's room, over his hat if not (`Bubbles`, `dev/bubble.js` checks both).
 18. **Nobody teleports.** Clawd moves into a pose and out of it again. Zen is the official emoji frame by frame (`ZEN`, `ZEN_IN`, `ZEN_BREATH`, `ZEN_OUT`) and lasts 45 to 80 seconds.
@@ -51,6 +51,7 @@ Plain HTML, CSS and JavaScript. No build step, no libraries. Classic scripts sha
 | `js/clock.js` | the viewer's clock, Clawd's bedtime, the bitcoin price |
 | `js/acts.js` | `ACTS`: everything Clawd does; `Clw` is Clawd; `seated()` handles getting on and off things |
 | `js/events.js` | `TALK` (dialogue), `EV` (events), `GAP` (minutes before a repeat), `Dir` (decides what happens when) |
+| `js/poke.js` | everything he says and does when you tap him, awake (`SAY`, and `SAY_ACT`, `SAY_AT`, `SAY_HAT` for what he's doing, where, wearing what) or asleep (`SLEEP`) |
 | `js/audio.js` | `TRACKS`, music, sound effects |
 | `js/ui.js` | the bar, settings (`Cfg`), pause, tips, `VERBS`, `UNITS`, `CONTEXT` |
 | `js/spring.js` | rain, puddles, petals, pollen, raincoat and umbrella, spring animals and small talk |
@@ -71,7 +72,7 @@ Good to know:
 - Changing the order or number of random calls in `makeStyle` changes everybody's saved worlds. Append, don't insert.
 - Settings live in localStorage under `clawd-road`. Old values must still load.
 
-**To add a biome:** sprites in `scenery.js`, a `case` in `World.make`, an entry in `BIOMES`, `MARKS` and `NEXT`, a seat in `SEAT` (`events.js`), optional critters, dialogue (`b: 'name'`) and events.
+**To add a biome:** sprites in `scenery.js`, a `case` in `World.make`, an entry in `BIOMES`, `MARKS` and `NEXT`, a seat in `SEAT` (`events.js`), optional critters, dialogue (`b: 'name'`, and `SAY_AT` in `poke.js`) and events.
 **To add an animal:** ASCII art in `ART` and colours in `COATS` (`critters.js`), `HEIGHT`, an `EV` entry, a weight in `Dir.step` and a `GAP` (`events.js`), then `node dev/animals.js name`.
 
 ## Testing (do this before shipping, the owner asked for thorough testing)
@@ -79,7 +80,7 @@ Needs Playwright with Chromium. Serve the folder first: `python3 -m http.server 
 
 - `node dev/fuzz.js 1` (several seeds in parallel), `node dev/soak.js '["name", 3, {}, null]'`, also with `{"study":1}` (must report 0 stops and 0 bubbles) and `{"real":1}`
 - `node dev/bar.js` for the bar, `node dev/steps.js` for footstep sync, `node dev/ui.js` for the settings on a phone and a PC
-- `node dev/poke.js` for poking, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory, `node dev/bubble.js` for jumping bubbles, `node dev/wear.js` for hats, coats and umbrellas in every pose, `node dev/season.js` for the calendar in seven time zones and changing seasons by hand
+- `node dev/poke.js` for poking and waking him up, `node dev/study.js` for study mode from every situation (also bedtimes for a year in three time zones), `node dev/animals.js` for how long you can really see each animal, `node dev/net.js` for paid lookups and downloads (all faked), `node dev/leaks.js` for memory, `node dev/bubble.js` for jumping bubbles, `node dev/wear.js` for hats, coats and umbrellas in every pose, `node dev/season.js` for the calendar in seven time zones and changing seasons by hand
 - All of them take another port: `PORT=8792 node dev/fuzz.js 1`. Each needs about a minute or less, so run a few side by side
 - `node dev/shots.js ... out.png` for whole screens, `node dev/closeup.js` for a film strip of any act or event, then LOOK at the picture. Most visual bugs were only found that way.
 

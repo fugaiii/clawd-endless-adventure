@@ -31,6 +31,7 @@ const Snd = {
   drop() { const o = this.el, g = this.eg, n = this.en; this.el = this.eg = this.en = null; if (!o) return; o.onended = o.onerror = null; if (g) g.gain.setTargetAtTime(0, this.ctx.currentTime, .5); setTimeout(() => { o.pause(); if (n) n.disconnect(); if (g) g.disconnect(); if (o.src.startsWith('blob:')) URL.revokeObjectURL(o.src); o.removeAttribute('src'); o.load(); }, 2000); },
   hold(on) { if (!this.ctx) return; if (on) { this.ctx.suspend(); if (this.el) this.el.pause(); } else { this.ctx.resume(); if (this.el && this.music) this.el.play().catch(() => { }); } },
   door() { this.hiss(380, 2, .3, .07, { to: 700, a: .08 }); this.tone(170, .22, .04, { to: 240, type: 'triangle' }); },
+  knock() { for (const at of [0, .16]) { this.tone(230, .07, .1, { to: 150, type: 'triangle', at }); this.hiss(900, 1.5, .03, .06, { at }); } },
   muffle(on) { if (!this.ctx || on === this.muff) return; this.muff = on; this.lp.frequency.setTargetAtTime(on ? 1100 : 18000, this.ctx.currentTime, on ? 1.4 : .5); },
   windStep() { if (!this.ctx) return; const v = Math.abs(W0.wind) * .5 + Math.abs(W0.gust) * .8, t = this.ctx.currentTime; this.wg.gain.setTargetAtTime(document.hidden ? 0 : .02 + v * .11, t, .6); this.wf.frequency.setTargetAtTime(240 + v * 420, t, .8); },
   ok() { return this.ctx && this.sfx > 0 && this.ctx.state === 'running' && !document.hidden; },

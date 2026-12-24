@@ -92,6 +92,16 @@ The owner recorded ten animations from claude.dev and wanted Clawd to do them: s
 | The bunny waited like a statue | it comes hopping, and two shy hops closer (`hopIn`), also when it found his hat |
 | He teleported into the zen pose | redrawn from the official zen emoji, frame by frame, both ways |
 
+## More from the phone (24 December 2026)
+| Bug | Fix |
+|---|---|
+| Messages in the settings had a darker bar behind them, the panel is see-through | the line sits below the scrolling part now, so it needs no background. The list fades out at its edges instead of being cut off |
+| Clawd could not be woken up at night, his annoyance was capped at 5 | five pokes wake him: he mumbles, opens one eye, hides under the blanket, gets up. At the inn you knock. It's remembered, so a new world doesn't knock him out again |
+| "mrrp. sleeping." six times in a row, in an angry red bubble | about 360 lines for poking him instead of 30, depending on the place, the weather, his hat and what he's busy with, and none comes back before the others had their turn |
+| "i touched snow" and snowball threats in spring | those lines know the season |
+| "it is 10:37 a.m.. he should be in bed", at half past ten in the morning | one dot, and in the morning it says he's still asleep |
+| The bar jumped between "11h" and "11h 30m 3s" on phones | with hours on a small screen, the seconds stay away |
+
 ## Decisions worth keeping
 - The software renderer exists for the look: one pixel grid for everything, lamps that really light snow and trees, dithered falloff. About 4 ms a frame at 1080p, capped at 30 fps to save battery.
 - Clawd is drawn unlit, always in his true orange.
